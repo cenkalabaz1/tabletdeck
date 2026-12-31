@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ALACHEM aÄŸ izleyicisi: oturum aÃ§Ä±lÄ±ÅŸÄ±nda yÃ¶netici yetkisiyle Ã§alÄ±ÅŸan, penceresiz yardÄ±mcÄ± (zamanlanmÄ±ÅŸ gÃ¶rev "ALACHEM aÄŸ izleyici").
+       Windows Ã§ekirdek aÄŸ olaylarÄ±nÄ± (ETW) okuyup uygulama baÅŸÄ±na trafiÄŸi kullanÄ±cÄ±nÄ±n TabletDeck veri klasÃ¶rÃ¼ne yazar; internet engellerini (WFP filtreleri) uygular. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <!-- Program Files'a kopyalanıp oradan çalışır: setup paketinde kendi .NET'i yanındadır -->
+    <SelfContained Condition="'$(KendiDotnet)' == '1'">true</SelfContained>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Alachem.AgIzleyici</AssemblyName>
+    <Version>1.1.2</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.1.19" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14" />
+  </ItemGroup>
+</Project>

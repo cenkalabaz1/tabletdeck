@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TabletDeck">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/icon.png">
+<meta name="theme-color" content="#101214">
+<title>TabletDeck — Alachem</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/yasal.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<div class="canli-zemin" id="canli-zemin" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="deck-layout">
+  <!-- Sol menü: ALACHEM uygulamalarındaki gibi marka, bölümler, araçlar, ayarlar ve hesap -->
+  <!-- Sol menü artık gösterilmiyor: bütün arayüz tam ekran panodaki gibi alt menüyle çalışır (Araçlar sayfası her şeyi içerir). -->
+  <aside class="deck-side" aria-label="TabletDeck menüsü" hidden>
+    <a class="brand" href="#" aria-label="TabletDeck ana ekran"><img src="/icon.svg" alt=""><span>TabletDeck<small>ALACHEM · OYUNCU PANELİ</small></span></a>
+    <nav class="deck-nav" aria-label="Bölümler">
+      <span class="deck-nav-label">Pano</span>
+      <button type="button" data-view="dashboard" data-icon="grid" class="on" aria-current="page">Pano</button>
+      <button type="button" data-jump="favorites" data-icon="game">Kısayollar</button>
+      <button type="button" data-jump="system" data-icon="cpu">Sistem</button>
+      <button type="button" data-jump="music" data-icon="music">Müzik</button>
+      <button type="button" data-jump="focus" data-icon="timer">Odak</button>
+      <button type="button" data-jump="notes" data-icon="note">Notlar</button>
+      <span class="deck-nav-label">Bilgisayar</span>
+      <button type="button" data-action="work-controls" data-icon="pulse">Çalışma kontrolleri</button>
+      <button type="button" data-action="processes" data-icon="apps">Çalışan uygulamalar</button>
+      <button type="button" data-action="pair" data-icon="tablet">iPad eşleştir</button>
+      <span class="deck-nav-label">Sistem</span>
+      <button type="button" data-view="settings" data-icon="settings">Ayarlar</button>
+    </nav>
+    <div class="deck-side-foot">
+      <!-- Güncelleme: yeni sürüm varsa vurgulanır ve "1" rozeti çıkar; tıklayınca önizleme (notlar) → indir → kur -->
+      <button type="button" data-action="destek-update" class="deck-update" title="Güncelleme"><span class="deck-update-ico" aria-hidden="true"></span><span class="deck-user-info"><b>Güncelleme</b><small id="deck-version">Sürüm —</small></span><i class="deck-badge" hidden>1</i></button>
+      <button type="button" data-action="account" class="account-button deck-user" aria-label="Hesap"><span class="deck-avatar" aria-hidden="true">?</span><span class="deck-user-info"><b>Hesap</b><small>Giriş yapılmadı</small></span></button>
+      <span id="connection" class="connection"><i></i>Yerel panel</span>
+    </div>
+  </aside>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <button type="button" class="icon-button deck-menu-btn" data-side="toggle" aria-label="Menüyü aç"></button>
+      <div class="deck-crumb"><span>TabletDeck</span><b id="page-title">Pano</b></div>
+      <div class="top-actions"><button type="button" class="secondary small deck-search" data-action="search">Hızlı ara · Ctrl K</button></div>
+    </header>
+
+    <!-- Bağlantı kopunca görünür (app.js refresh); yan menüdeki #connection gizli olduğu için tek belirgin uyarı budur. -->
+    <div id="kopuk" class="kopuk" role="status" hidden><span></span><button type="button" class="secondary small" id="kopuk-dene">Yeniden dene</button></div>
+
+    <div id="dashboard-view">
+      <section class="welcome">
+        <div>
+          <p class="eyebrow" id="greeting">ALACHEM · KENDİ RİTMİNDE</p>
+          <h1>Her şey yerli yerinde.</h1>
+          <p class="subtitle" id="summary">Bilgisayarın, müziğin ve sana ait küçük araçlar.</p>
+        </div>
+      </section>
+      <div class="pano-arac" aria-label="Pano üst satırı">
+        <div class="pano-sol">
+          <span class="pano-logo"><img src="/icon.svg" alt=""></span>
+          <span class="pano-ad"><b>TabletDeck</b></span>
+          <button type="button" class="pano-hava" id="pano-hava" title="Hava durumu"><span class="pano-hava-ikon">⛅</span><span class="pano-hava-yazi"><b>Hava</b><small>Şehir seç</small></span></button>
+          <button type="button" class="pano-oyun" id="pano-oyun" aria-pressed="false" title="Oyun modu kapalı · açmak için bas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 5 5v1.5a3.5 3.5 0 0 1-6.3 2.1L14.5 14h-5l-1.2 1.6A3.5 3.5 0 0 1 2 13.5V12a5 5 0 0 1 5-5z"/><path class="tus" d="M6.5 11h3M8 9.5v3"/><circle class="tus" cx="15.5" cy="10.5" r=".9"/><circle class="tus" cx="17.5" cy="12.5" r=".9"/></svg><i class="simsek">⚡</i></button>
+          <button type="button" class="pano-odak" id="pano-odak" title="Odak ve mola sayacı"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span class="pano-odak-yazi"></span></button>
+        </div>
+        <div class="pano-saat"><time id="clock">—:—</time><span id="date"></span></div>
+        <span class="pano-sunucu" id="pano-sunucu" role="status"><i></i><b>Sunucu yok</b><span>, uygulama çalışır</span></span>
+        <button type="button" id="surum-yeri" class="surum-yeri" data-action="destek-update" title="Güncelleme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.6M20 5v6h-6"/></svg><b>Sürüm</b><span></span></button>
+        <div class="pano-arac-ek">
+          <button type="button" class="secondary small" data-action="widgets" data-icon="plus">Widget ekle</button>
+          <button type="button" class="secondary small" data-action="profiles" data-icon="sun">Görünümler</button>
+        </div>
+        <button type="button" class="secondary small pano-duzenle" data-action="edit" data-icon="edit"><span class="deck-nav-text">Düzenle</span></button>
+      </div>
+      <section class="karsilama" aria-label="Karşılama"><h2 id="karsilama-baslik">Merhaba</h2><div class="karsilama-cipler" id="karsilama-cipler"></div><nav class="pano-sayfa" id="pano-sayfa" aria-label="Pano sayfaları"></nav></section>
+      <nav class="quick-nav" aria-label="Bölümlere git">
+        <span id="edit-hint" hidden>Tutamacı basılı tutup sürükle. Kart menüsünden boyutu ve adı değiştir.</span>
+      </nav>
+      <main id="dashboard" aria-label="Kişisel widget panon"></main>
+      <section id="empty-dashboard" class="empty-state" hidden>
+        <h2>Burayı kendine ayır.</h2>
+        <p>İstediğin araçları seç, dilediğin sıraya yerleştir.</p>
+        <button class="primary" data-action="widgets">Widget seç</button>
+      </section>
+    </div>
+
+    <!-- Ayarlar sayfası (ui/settings-page.js çizer) -->
+    <section id="settings-view" class="settings-view" hidden aria-label="Ayarlar"></section>
+
+    <!-- Alt bilgi: yalnız imza ve bağlantı durumu (Güncelleme, destek, ürünler ve yasal sol menüde / Ayarlar'da) -->
+    <footer>
+      <span class="signature">directed by <b>alachem</b></span>
+      <span id="footer-status">Yerel bağlantı · Veriler bu bilgisayarda</span>
+    </footer>
+  </div>
+</div>
+<div class="deck-scrim" data-side="close" hidden></div>
+<!-- Alt menü: bütün arayüzün tek menüsü (normal pencerede de, tam ekranda da). Araçlar = bütün pencereler; güncelleme rozeti Ayarlar'da. -->
+<nav class="deck-dock" aria-label="TabletDeck menüsü">
+  <button type="button" data-view="dashboard" data-icon="grid" class="on"><span>Pano</span></button>
+  <button type="button" data-dock="tools" data-icon="apps"><span>Araçlar</span></button>
+  <button type="button" data-action="search" data-icon="search"><span>Ara</span></button>
+  <button type="button" data-view="settings" data-icon="settings" class="dock-update"><span>Ayarlar</span><i class="deck-badge" hidden>1</i></button>
+  <button type="button" data-action="account" data-icon="user" class="dock-account"><span>Profil</span></button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="modal-root"></div>
+<noscript>TabletDeck için JavaScript etkin olmalı.</noscript>
+<script src="/yasal.js"></script>
+</body>
+</html>

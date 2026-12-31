@@ -1,0 +1,19 @@
+LibreHardwareMonitorLib 0.9.6 — https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+Intel PresentMon 2.6.0 — https://github.com/GameTechDev/PresentMon
+PyAudioWPatch — https://github.com/s0d3s/PyAudioWPatch
+PyWinRT — https://github.com/pywinrt/pywinrt
+NumPy — https://numpy.org
+psutil — https://github.com/giampaolo/psutil
+pywin32 — https://github.com/mhammond/pywin32
+Send2Trash — https://github.com/arsenetar/send2trash
+
+Equalizer APO (Ses stüdyosu motoru, GPL-2.0; dağıtılmaz, kullanıcı ayrıca kurar; yalnız config klasörüne ayar dosyası yazılır):
+https://sourceforge.net/projects/equalizerapo/
+NVIDIA FrameView SDK:
+PC’de kurulu SDK/Public_Release/FvSDK.h kullanılır; NVIDIA ikili dosyaları dağıtılmaz.
+Intel DSA:
+PC’deki session.xml raporu okunur.
+Driver Booster:
+PC’deki tamamlanmış Scan günlüklerinin sayısal sonuçları okunur.
+
+SensorBridge bu uygulama için yazılmıştır. Sensör kütüphanesinin kaynak kodu değiştirilmedi.

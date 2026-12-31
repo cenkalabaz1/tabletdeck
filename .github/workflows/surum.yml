@@ -1,0 +1,44 @@
+# v1.0.1 biçiminde etiket konunca: testleri koşar, setup'ı üretir ve TASLAK yayın açar.
+# İmza anahtarının özel yarısı GitHub'da yoktur; imzalama ve yayımlama README'deki "Yeni sürüm" bölümündedir.
+name: Sürüm
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+permissions:
+  contents: write
+jobs:
+  denetim:
+    uses: ./.github/workflows/denetim.yml
+  surum:
+    needs: denetim
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run: { shell: pwsh }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - name: Etiket ile sürüm aynı mı, açık anahtar var mı
+        run: |
+          $s = $env:GITHUB_REF_NAME.Substring(1)
+          if (-not (Select-String -Path Platform/src/Alachem.TabletDeck/Uclar.cs -SimpleMatch "Surum = `"$s`"")) { throw "Programdaki sürüm $s değil." }
+          foreach ($d in "surum-notlari/$s.md", 'Platform/tools/tabletdeck-pc-kurulum/pc-acik.pem') { if (-not (Test-Path $d)) { throw "$d yok." } }
+          "SURUM=$s" >> $env:GITHUB_ENV
+      - name: Paket
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File Platform\tools\tabletdeck-pc-kurulum\paket.ps1 -SkipTests
+      - name: Sağlama dosyası
+        run: |
+          New-Item -ItemType Directory cikti | Out-Null
+          $d = "TabletDeck-Kur-$env:SURUM.exe"
+          if (-not (Test-Path "Platform/yayin/$d")) { throw "$d üretilmedi." }
+          Move-Item "Platform/yayin/$d" cikti
+          "$((Get-FileHash "cikti/$d").Hash.ToLower())  $d`n" | Set-Content -NoNewline cikti/SHA256SUMS.txt
+          Copy-Item KURULUM.txt cikti
+      - name: Taslak yayın
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release create $env:GITHUB_REF_NAME (Get-ChildItem cikti -File).FullName --draft --title "TabletDeck $env:SURUM" --notes-file "surum-notlari/$env:SURUM.md" --verify-tag
+          if ($LASTEXITCODE) { throw 'Taslak açılamadı.' }

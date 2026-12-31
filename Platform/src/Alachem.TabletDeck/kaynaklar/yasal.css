@@ -1,0 +1,81 @@
+/* ALACHEM ortak "Gizlilik ve yasal" sayfası (/yasal.html). Kendi değişkenleriyle çalışır; uygulamanın CSS'ine bağlı değildir. */
+.ay-govde, .ay-pencere {
+  --ay-zemin: #f5f6f8; --ay-yuzey: #ffffff; --ay-cizgi: #e2e5ea; --ay-yazi: #1c2128; --ay-soluk: #5d6673;
+  --ay-vurgu: #0f7a5a; --ay-vurgu-zemin: #e3f3ed;
+  margin: 0; min-height: 100vh; background: var(--ay-zemin); color: var(--ay-yazi);
+  font: 15px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  .ay-govde, .ay-pencere { --ay-zemin: #0f1216; --ay-yuzey: #171b21; --ay-cizgi: #2a3038; --ay-yazi: #e6e9ee; --ay-soluk: #9aa3af; --ay-vurgu: #4cc79a; --ay-vurgu-zemin: #12352a; }
+}
+.ay-sayfa { max-width: 1180px; margin: 0 auto; padding: 24px 20px 40px; }
+.ay-bas { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.ay-marka { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.ay-marka img { width: 40px; height: 40px; border-radius: 10px; }
+.ay-marka b { display: block; font-size: 18px; letter-spacing: .01em; }
+.ay-marka small { display: block; color: var(--ay-soluk); font-size: 13px; }
+.ay-don { color: var(--ay-vurgu); text-decoration: none; font-weight: 600; padding: 8px 14px; border: 1px solid var(--ay-cizgi); border-radius: 8px; background: var(--ay-yuzey); }
+.ay-don:hover { border-color: var(--ay-vurgu); }
+
+:is(.ay-sayfa, .ay-pencere) .sekmeli { display: grid; grid-template-columns: 270px 1fr; gap: 20px; align-items: start; }
+:is(.ay-sayfa, .ay-pencere) .sekmeler { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 4px; background: var(--ay-yuzey); border: 1px solid var(--ay-cizgi); border-radius: 12px; padding: 10px; }
+:is(.ay-sayfa, .ay-pencere) .sekme-grup { margin: 10px 8px 4px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ay-soluk); }
+:is(.ay-sayfa, .ay-pencere) .sekme-grup:first-child { margin-top: 2px; }
+:is(.ay-sayfa, .ay-pencere) .sekmeler button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+:is(.ay-sayfa, .ay-pencere) .sekmeler button b { display: block; font-size: 14px; font-weight: 600; }
+:is(.ay-sayfa, .ay-pencere) .sekmeler button small { display: block; font-size: 13px; color: var(--ay-soluk); }
+:is(.ay-sayfa, .ay-pencere) .sekmeler button:hover { background: var(--ay-zemin); }
+:is(.ay-sayfa, .ay-pencere) .sekmeler button:focus-visible { outline: 2px solid var(--ay-vurgu); outline-offset: 1px; }
+:is(.ay-sayfa, .ay-pencere) .sekmeler button[aria-selected="true"] { background: var(--ay-vurgu-zemin); box-shadow: inset 3px 0 0 var(--ay-vurgu); }
+:is(.ay-sayfa, .ay-pencere) .yasal-metin { background: var(--ay-yuzey); border: 1px solid var(--ay-cizgi); border-radius: 12px; padding: 28px 34px; min-width: 0; }
+:is(.ay-sayfa, .ay-pencere) .yasal-metin h1 { margin: 0 0 4px; font-size: 26px; }
+:is(.ay-sayfa, .ay-pencere) .yasal-metin h2 { margin: 26px 0 8px; font-size: 17px; }
+:is(.ay-sayfa, .ay-pencere) .yasal-metin h3 { margin: 18px 0 6px; font-size: 15px; }
+:is(.ay-sayfa, .ay-pencere) .yasal-metin ul { padding-left: 22px; }
+:is(.ay-sayfa, .ay-pencere) .yasal-metin li { margin: 4px 0; }
+:is(.ay-sayfa, .ay-pencere) .yasal-ust { margin: 0 0 18px; color: var(--ay-soluk); font-size: 13px; }
+:is(.ay-sayfa, .ay-pencere) .yasal-tablo { overflow-x: auto; margin: 12px 0; }
+:is(.ay-sayfa, .ay-pencere) .yasal-tablo table { width: 100%; border-collapse: collapse; font-size: 14px; }
+:is(.ay-sayfa, .ay-pencere) .yasal-tablo th, :is(.ay-sayfa, .ay-pencere) .yasal-tablo td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--ay-cizgi); }
+:is(.ay-sayfa, .ay-pencere) .yasal-tablo th { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--ay-soluk); }
+:is(.ay-sayfa, .ay-pencere) .yasal-eylem button { font: inherit; font-weight: 600; color: #fff; background: var(--ay-vurgu); border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer; }
+:is(.ay-sayfa, .ay-pencere) .yasal-form { border: 1px dashed var(--ay-cizgi); border-radius: 10px; padding: 8px 20px 16px; margin-top: 12px; }
+.ay-alt { margin-top: 22px; color: var(--ay-soluk); font-size: 13px; text-align: center; }
+
+/* Uygulamaların altbilgisindeki bağlantı satırı (isteğe bağlı kullanım). */
+.ay-baglar { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+.ay-baglar a { color: inherit; opacity: .75; text-decoration: none; }
+.ay-baglar a:hover { opacity: 1; text-decoration: underline; }
+
+@media (max-width: 820px) {
+  :is(.ay-sayfa, .ay-pencere) .sekmeli { grid-template-columns: 1fr; }
+  :is(.ay-sayfa, .ay-pencere) .sekmeler { position: static; flex-direction: row; flex-wrap: wrap; }
+  :is(.ay-sayfa, .ay-pencere) .sekmeler button { width: auto; }
+  :is(.ay-sayfa, .ay-pencere) .sekmeler button small, :is(.ay-sayfa, .ay-pencere) .sekme-grup { display: none; }
+  :is(.ay-sayfa, .ay-pencere) .yasal-metin { padding: 20px; }
+}
+@media print {
+  .ay-govde { background: #fff; color: #000; }
+  .ay-bas, :is(.ay-sayfa, .ay-pencere) .sekmeler, .ay-alt, :is(.ay-sayfa, .ay-pencere) .yasal-eylem { display: none !important; }
+  :is(.ay-sayfa, .ay-pencere) .sekmeli { display: block; }
+  :is(.ay-sayfa, .ay-pencere) .yasal-metin { border: 0; padding: 0; }
+}
+/* Ortak uygulama kabuğu (alachem.css .ac-nav): menünün sonundaki "Gizlilik ve yasal" girişi, menü düğmeleriyle aynı görünüm. */
+.ac-nav .ac-nav-yasal { display: flex; align-items: center; height: 38px; gap: 12px; padding: 0 10px; border-radius: var(--r); color: var(--text-2); font-weight: 500; font-size: 14px; text-decoration: none; }
+.ac-nav .ac-nav-yasal .ic { color: var(--text-4); }
+.ac-nav .ac-nav-yasal:hover { background: var(--surface-3); color: var(--text); }
+.ac-auth-links a { margin-left: 12px; }
+
+/* Uygulama içi pencere (DECK_YASAL.ac): uygulamanın üstünde açılır, sayfadan ayrılmaz. */
+.ay-pencere { width: min(1080px, 94vw); height: min(88vh, 920px); min-height: 0; max-width: none; max-height: none; padding: 0; margin: auto; border: 1px solid var(--ay-cizgi); border-radius: 14px; background: var(--ay-zemin); color: var(--ay-yazi); box-shadow: 0 24px 80px rgba(0, 0, 0, .4); overflow: hidden; }
+.ay-pencere[open] { display: flex; flex-direction: column; }
+.ay-pencere::backdrop { background: rgba(8, 12, 18, .6); }
+.ay-pencere-bas { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--ay-cizgi); background: var(--ay-yuzey); }
+.ay-pencere-bas b { flex: 1; font-size: 15px; }
+.ay-pencere-kapat { all: unset; cursor: pointer; font-size: 24px; line-height: 1; padding: 2px 9px 4px; border-radius: 8px; color: var(--ay-soluk); }
+.ay-pencere-kapat:hover { background: var(--ay-zemin); color: var(--ay-yazi); }
+.ay-pencere-kapat:focus-visible { outline: 2px solid var(--ay-vurgu); }
+.ay-pencere .sekmeli { flex: 1; min-height: 0; padding: 16px; align-items: stretch; grid-template-columns: 250px 1fr; }
+.ay-pencere .sekmeler { position: static; align-self: start; max-height: 100%; overflow: auto; box-sizing: border-box; }
+.ay-pencere .yasal-metin { overflow: auto; min-height: 0; box-sizing: border-box; }
+@media (max-width: 820px) { .ay-pencere .sekmeli { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; padding: 10px; gap: 10px; } }

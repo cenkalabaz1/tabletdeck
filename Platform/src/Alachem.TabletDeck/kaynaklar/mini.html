@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>TabletDeck hızlı panel</title>
+<style>
+@property --v{syntax:'<number>';inherits:false;initial-value:0}
+/* Hızlı panel (DeckHost "drop" kipi): kapalıyken ekranın üst ortasında ince şerit, açıkken iPhone widget'ları gibi küçük kutular. */
+:root{--bg:#111418;--tile:#1c2127;--tile2:#232931;--line:#ffffff10;--text:#f1f3f4;--muted:#8f99a3;--accent:#b7ecd0;--ink:#183c2b;--warn:#f4c06a;--bad:#ff8589}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font:13px/1.35 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+/* Kapalı: şerit */
+#serit{position:fixed;inset:0;display:grid;place-items:center;cursor:pointer;background:linear-gradient(180deg,#1c2127,#14181d)}
+#serit i{width:46px;height:4px;border-radius:3px;background:#ffffff40;transition:background .2s,width .2s}
+#serit:hover i{background:var(--accent);width:64px}
+body:is([data-side=right],[data-side=left]) #serit i{width:4px;height:46px;transition:background .2s,height .2s}
+body:is([data-side=right],[data-side=left]) #serit:hover i{width:4px;height:70px}
+body.acik #serit{display:none}
+#panel{display:none;height:100%;padding:10px 14px 16px;flex-direction:column;gap:12px}
+body.acik #panel{display:flex}
+.tutamak{display:grid;place-items:center;height:14px;cursor:pointer;flex:none}
+.tutamak i{width:40px;height:4px;border-radius:3px;background:#ffffff38}
+.izgara{display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow:auto;scrollbar-width:none;padding-bottom:4px;flex:1;min-height:0;align-content:start;grid-auto-rows:max-content}
+/* Alt menü: ana TabletDeck penceresini o sayfada açar */
+.alt-menu{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px;border-radius:22px;background:var(--tile)}
+.alt-menu button{display:grid;justify-items:center;gap:3px;padding:7px 2px;border-radius:16px;font-size:13px;color:var(--muted)}
+.alt-menu button:hover{background:#ffffff10;color:var(--text)}
+.alt-menu svg{width:19px;height:19px}
+.kutu{background:var(--tile);border-radius:22px;padding:14px;min-height:150px;display:flex;flex-direction:column;position:relative;overflow:hidden;animation:gel .35s ease both}
+.kutu.genis{grid-column:span 2;min-height:0}
+.kutu h3{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+@keyframes gel{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
+.kutu:nth-child(2){animation-delay:.03s}.kutu:nth-child(3){animation-delay:.06s}.kutu:nth-child(4){animation-delay:.09s}.kutu:nth-child(5){animation-delay:.12s}.kutu:nth-child(6){animation-delay:.15s}.kutu:nth-child(7){animation-delay:.18s}
+/* Saat */
+.saat{background:linear-gradient(135deg,#1f2a27,#1a1f26)}
+.saat b{font-size:46px;font-weight:600;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+.saat span{color:var(--muted);margin-top:6px}
+/* Müzik */
+.muzik{flex-direction:row;gap:12px;align-items:center;background:var(--tile2)}
+.muzik img,.muzik .kapak{width:64px;height:64px;border-radius:14px;object-fit:cover;flex:none;background:#2b323b;display:grid;place-items:center;color:var(--muted);font-size:24px}
+.muzik .bilgi{flex:1;min-width:0}
+.muzik strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.muzik small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kontrol{display:flex;gap:4px;margin-top:8px}
+.kontrol button{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#ffffff0c}
+.kontrol button:hover{background:#ffffff1a}
+.kontrol button.ana{background:var(--accent);color:var(--ink)}
+.kontrol button:disabled{opacity:.4;cursor:default}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Halkalar */
+.halka{--v:0;--c:var(--accent);width:84px;height:84px;margin:auto;border-radius:50%;background:conic-gradient(var(--c) calc(var(--v)*1%),#ffffff12 0);display:grid;place-items:center;position:relative;transition:--v .6s}
+.halka::before{content:'';position:absolute;inset:8px;border-radius:50%;background:var(--tile)}
+.halka b{position:relative;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.halka small{font-size:13px;color:var(--muted)}
+.uyari{--c:var(--warn)}.kotu{--c:var(--bad)}
+.alt{color:var(--muted);font-size:13px;text-align:center;margin-top:8px}
+/* Sıcaklık / ağ */
+.deger{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.deger.uyari{color:var(--warn)}.deger.kotu{color:var(--bad)}
+.satir{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+.satir span{color:var(--muted)}
+/* Ses */
+.ses{flex-direction:row;align-items:center;gap:12px}
+.ses input{flex:1;accent-color:var(--accent);height:28px}
+.ses .yuvarlak{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#ffffff0c;flex:none}
+.ses .yuvarlak.kapali{background:var(--bad);color:#2a0d0f}
+.ses em{font-style:normal;width:38px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+/* Hızlı işlemler */
+.odak #odak-sure{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;margin:auto 0 10px}
+.odak.calisiyor #odak-sure{color:var(--accent)}
+.odak-dugmeler{display:flex;gap:6px}.odak-dugmeler button{flex:1;padding:8px 6px;border-radius:12px;background:#ffffff12;font-size:13px;color:var(--text)}.odak-dugmeler button:hover{background:#ffffff22}#odak-sifirla{flex:0 0 36px}
+.hizli-not textarea{flex:1;min-height:84px;resize:none;border:0;border-radius:12px;padding:8px;background:#0000002e;color:var(--text);font:inherit;font-size:13px;outline:none}
+.hizli-not small{margin-top:6px;font-size:13px;color:var(--muted)}
+.islemler{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.islemler button.acik{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text)}
+.islemler button{display:grid;justify-items:center;gap:6px;padding:12px 4px;border-radius:16px;background:#ffffff0a;font-size:13px;color:var(--muted)}
+.islemler button:hover{background:#ffffff16;color:var(--text)}
+.islemler svg{width:22px;height:22px;color:var(--accent)}
+#not{min-height:16px;color:var(--muted);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<div id="serit" title="TabletDeck hızlı panel"><i></i></div>
+<div id="panel">
+  <div class="tutamak" id="kapat" title="Kapat"><i></i></div>
+  <div class="izgara">
+    <section class="kutu saat"><h3>TabletDeck</h3><b id="saat">—:—</b><span id="tarih"></span></section>
+    <section class="kutu"><h3>İşlemci</h3><div class="halka" id="cpu"><b>—</b></div><div class="alt" id="cpu-alt"></div></section>
+    <section class="kutu genis muzik" id="muzik"><div class="kapak" id="kapak">♪</div><div class="bilgi"><strong id="parca">Müzik çalmıyor</strong><small id="sanatci">Spotify veya bir medya uygulamasını aç</small>
+      <div class="kontrol"><button data-medya="previous" title="Önceki"><svg viewBox="0 0 24 24"><path d="M19 20 9 12l10-8zM5 19V5"/></svg></button><button class="ana" data-medya="play" title="Oynat / duraklat" id="oynat"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></button><button data-medya="next" title="Sonraki"><svg viewBox="0 0 24 24"><path d="m5 4 10 8-10 8zM19 5v14"/></svg></button></div></div></section>
+    <section class="kutu"><h3>Bellek</h3><div class="halka" id="ram"><b>—</b></div><div class="alt" id="ram-alt"></div></section>
+    <section class="kutu"><h3>Sıcaklık</h3><div class="satir"><span>CPU</span><b class="deger" id="t-cpu">—</b></div><div class="satir"><span>GPU</span><b class="deger" id="t-gpu">—</b></div><div class="satir"><span>GPU yük</span><b id="gpu">—</b></div></section>
+    <section class="kutu genis ses"><button class="yuvarlak" id="sessiz" title="Sesi kapat / aç"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM16 9a4 4 0 0 1 0 6"/></svg></button><input type="range" id="seviye" min="0" max="100" value="0" aria-label="Ses seviyesi"><em id="seviye-yazi">—</em></section>
+    <section class="kutu genis"><h3>Ağ</h3><div class="satir"><span>↓ İndirme</span><b class="deger" id="indir">—</b></div><div class="satir"><span>↑ Yükleme</span><b class="deger" id="yukle">—</b></div></section>
+    <section class="kutu odak" id="odak-kutu"><h3>Odak</h3><b id="odak-sure">25:00</b><div class="odak-dugmeler"><button id="odak-bas">25 dk başlat</button><button id="odak-sifirla" title="Sıfırla" aria-label="Sıfırla">↺</button></div></section>
+    <section class="kutu hizli-not"><h3>Not</h3><textarea id="hizli-not" maxlength="12000" placeholder="Aklındakini yaz…" aria-label="Hızlı not"></textarea><small id="not-durum">Kendiliğinden kaydedilir</small></section>
+    <section class="kutu genis"><h3>Hızlı işlemler</h3><div class="islemler">
+      <button id="ram-bosalt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>RAM'i boşalt</button>
+      <button id="panel-ac"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>TabletDeck</button>
+      <button id="izleyici"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 21h8m-4-5v5"/></svg>Sistem izleyici</button>
+      <button id="oyun-modu"><svg viewBox="0 0 24 24"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01M7 6h10a5 5 0 0 1 5 5v2a4 4 0 0 1-7 2.6L14 15h-4l-1 .6A4 4 0 0 1 2 13v-2a5 5 0 0 1 5-5z"/></svg>Oyun modu</button>
+    </div><div id="not"></div></section>
+  </div>
+  <nav class="alt-menu" aria-label="TabletDeck menüsü">
+    <button data-git="dashboard"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Pano</button>
+    <button data-git="tools"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>Araçlar</button>
+    <button data-git="search"><svg viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5"/></svg>Ara</button>
+    <button data-git="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6"/></svg>Ayarlar</button>
+    <button data-git="account"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
+  </nav>
+</div>
+<script type="module" src="/mini.js"></script>
+</body>
+</html>

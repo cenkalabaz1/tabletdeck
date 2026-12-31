@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Sistem izleyici</title>
+<style>
+:root{--bg:#11151b;--card:#171c24;--line:#252c37;--text:#eef1f4;--muted:#8a94a3;--accent:#7ee0b5;--warn:#f4c06a;--bad:#ff7a7a}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--text);font:12px/1.35 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+#kok{display:inline-block;min-width:272px;padding:10px 12px}
+.bar{display:flex;align-items:center;gap:10px;cursor:grab}
+.halka{position:relative;width:46px;height:46px;flex:none}
+.halka svg{width:46px;height:46px;transform:rotate(-90deg)}
+.halka circle{fill:none;stroke-width:5}
+.halka .iz{stroke:var(--line)}
+.halka .dolu{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .6s,stroke .3s}
+.halka b{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:600}
+.halka small{position:absolute;left:0;right:0;bottom:-13px;text-align:center;font-size:10px;color:var(--muted)}
+.ozet{flex:1;min-width:0;display:grid;gap:2px;padding-bottom:4px}
+.ozet span{color:var(--muted);white-space:nowrap;font-size:11px;font-variant-numeric:tabular-nums}
+.ozet strong{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ac{border:0;background:transparent;color:var(--muted);font-size:16px;width:22px;height:22px;border-radius:6px;cursor:pointer}
+.ac:hover{background:var(--line);color:var(--text)}
+.oyun{position:relative;display:grid;place-items:center;width:26px;height:26px;padding:0}
+.oyun svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.oyun .simsek{position:absolute;right:-1px;top:-2px;font-size:9px;font-style:normal;opacity:0;transition:opacity .2s}
+.oyun.acik{color:var(--accent);background:#7ee0b522;box-shadow:0 0 10px #7ee0b544}
+.oyun.acik svg{fill:#7ee0b533}
+.oyun.acik .simsek{opacity:1}
+.ozet span.odak{color:var(--accent);font-weight:600}
+body.bitti #kok{box-shadow:inset 0 0 0 2px var(--accent)}
+#detay{display:none;margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+body.acik #detay{display:block}
+.satir{display:grid;grid-template-columns:74px 1fr 58px;align-items:center;gap:8px;margin:7px 0}
+.satir span{color:var(--muted)}
+.satir em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.serit{height:6px;border-radius:4px;background:var(--line);overflow:hidden}
+.serit i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .6s}
+.uyari .dolu,.uyari i{stroke:var(--warn);background:var(--warn)}
+.kotu .dolu,.kotu i{stroke:var(--bad);background:var(--bad)}
+.dugmeler{display:flex;gap:6px;margin-top:12px}
+.dugmeler button{flex:1 1 auto;white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:7px 6px;font:inherit;cursor:pointer}
+.dugmeler button.ana{background:var(--accent);color:#0c1512;border-color:var(--accent);font-weight:600}
+.dugmeler button:disabled{opacity:.6;cursor:default}
+#not{margin-top:8px;color:var(--muted);min-height:15px}
+</style>
+</head>
+<body>
+<div id="kok">
+  <div class="bar" id="tutamak">
+    <div class="halka" id="h-cpu"><svg viewBox="0 0 46 46"><circle class="iz" cx="23" cy="23" r="19"/><circle class="dolu" cx="23" cy="23" r="19"/></svg><b>—</b><small>CPU</small></div>
+    <div class="halka" id="h-ram"><svg viewBox="0 0 46 46"><circle class="iz" cx="23" cy="23" r="19"/><circle class="dolu" cx="23" cy="23" r="19"/></svg><b>—</b><small>RAM</small></div>
+    <div class="ozet" id="ozet"></div>
+    <button class="ac oyun" id="oyun" title="Oyun modu kapalı · açmak için bas" aria-label="Oyun modu" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 7h10a5 5 0 0 1 5 5v1.5a3.5 3.5 0 0 1-6.3 2.1L14.5 14h-5l-1.2 1.6A3.5 3.5 0 0 1 2 13.5V12a5 5 0 0 1 5-5z"/><path class="tus" d="M6.5 11h3M8 9.5v3"/><circle class="tus" cx="15.5" cy="10.5" r=".9"/><circle class="tus" cx="17.5" cy="12.5" r=".9"/></svg><i class="simsek">⚡</i></button>
+    <button class="ac" id="ac" title="Ayrıntılar" aria-label="Ayrıntılar">▾</button>
+  </div>
+  <div id="detay">
+    <div id="satirlar"></div>
+    <div class="dugmeler">
+      <button class="ana" id="hizlandir">RAM'i boşalt</button>
+      <button id="panel">TabletDeck</button>
+      <button id="gizle" title="Masaüstünden kaldır">Gizle</button>
+    </div>
+    <div id="not"></div>
+  </div>
+</div>
+<script type="module" src="/widget.js"></script>
+</body>
+</html>

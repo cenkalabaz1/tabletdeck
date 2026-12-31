@@ -1,0 +1,41 @@
+# Her yüklemede: program ve setup derleniyor mu, testler geçiyor mu
+name: Denetim
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  denetim:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    defaults:
+      run: { shell: pwsh }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - name: Programı, yardımcılarını ve setup'ı derle
+        run: |
+          foreach ($p in 'Alachem.TabletDeck', 'Alachem.TabletDeck.Kur') {
+            dotnet build "Platform/src/$p" -c Release --nologo
+            if ($LASTEXITCODE) { throw "$p derlenmedi." }
+          }
+      # Testler yalnız bu geçici kümeye bağlanır
+      - name: Geçici PostgreSQL
+        run: |
+          $v = "$env:RUNNER_TEMP/pg"
+          & "$env:PGBIN/initdb.exe" -D $v -U postgres -A trust -E UTF8 --locale=C
+          if ($LASTEXITCODE) { throw 'initdb olmadı.' }
+          & "$env:PGBIN/pg_ctl.exe" -D $v -l "$v.log" -o '-p 15799' -w start
+          if ($LASTEXITCODE) { throw 'PostgreSQL açılmadı.' }
+          New-Item -ItemType File "$env:RUNNER_TEMP/pgpass" | Out-Null
+      - name: Testler
+        env: { TABLETDECK_PG_PORT: '15799', TABLETDECK_PGPASS: '${{ runner.temp }}/pgpass', TABLETDECK_ISCISIZ: '1', TABLETDECK_SKIP_AUTOSTART: '1', TABLETDECK_NO_BROWSER: '1' }
+        run: |
+          foreach ($t in 'Alachem.TabletDeck.Testler', 'Alachem.TabletDeck.Kur.Testler') {
+            dotnet test "Platform/tests/$t" -c Release --nologo -p:TabletDeckYardimcisiz=1
+            if ($LASTEXITCODE) { throw "$t geçmedi." }
+          }

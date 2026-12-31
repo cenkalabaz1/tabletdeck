@@ -1,0 +1,94 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- TabletDeck — PC kontrol paneli + iPad uzaktan panel (CPU/GPU/FPS, ses, medya, kumanda, RGB, kütüphane, depolama, kayıt kasası…).
+       Bağımsız uygulama: başka ALACHEM projesine bağlı değildir (hesap, giriş, veritabanı ve yasal metin kodu Altyapi\ ve kaynaklar\ içinde). Kendi veritabanı: `tabletdeck`. Hesap isteğe bağlı; iPad/panel erişimi eşleştirme anahtarıyla (pairing.key).
+       Arayüz (kaynaklar\): sol menü ve tam sayfa Ayarlar (07.12.2026); TabletDeck temaları korunur. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Uclar.Surum ile aynı olmalı (test denetler). -->
+    <Version>1.0.2</Version>
+    <Product>TabletDeck</Product>
+    <Company>Alachem</Company>
+    <Authors>Alachem</Authors>
+    <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <AssemblyName>Alachem.TabletDeck</AssemblyName>
+    <RootNamespace>Alachem.TabletDeck</RootNamespace>
+    <ApplicationIcon>TabletDeck.ico</ApplicationIcon>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <!-- KendiDotnet=1 (setup paketi): .NET programın yanındaki runtime klasöründen alınır, bilgisayara .NET kurulmaz. -->
+    <AppHostDotNetSearch Condition="'$(KendiDotnet)' == '1'">AppRelative</AppHostDotNetSearch>
+    <AppHostRelativeDotNet Condition="'$(KendiDotnet)' == '1'">runtime</AppHostRelativeDotNet>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- WebP için Windows Imaging Component (System.Windows.Media.Imaging). -->
+    <UseWPF>true</UseWPF>
+    <NoWarn>$(NoWarn);CA1416;WFAC010</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Yardımcı süreçler kendi projeleri: derlemede ayrıca yayımlanır (helpers\<Ad>\<Ad>.exe). -->
+    <Compile Remove="yardimcilar\**" />
+    <None Remove="yardimcilar\**" />
+    <Content Remove="yardimcilar\**" />
+    <Content Include="kaynaklar\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="betikler\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Lisanslar\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="TabletDeck.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows" />
+    <Using Remove="System.Windows.Controls" />
+    <Using Remove="System.Windows.Data" />
+    <Using Remove="System.Windows.Documents" />
+    <Using Remove="System.Windows.Input" />
+    <Using Remove="System.Windows.Media" />
+    <Using Remove="System.Windows.Media.Imaging" />
+    <Using Remove="System.Windows.Navigation" />
+    <Using Remove="System.Windows.Shapes" />
+    <PackageReference Include="System.IO.Hashing" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="11.0.0" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <PackageReference Include="NAudio.Core" Version="2.2.1" />
+    <PackageReference Include="HidSharp" Version="2.6.4" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
+    <!-- GHSA-2m69-gcr7-jv3q: düzeltilmiş yerel SQLite. -->
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14" />
+    <PackageReference Include="System.Management" Version="10.0.0" />
+  </ItemGroup>
+
+  <!-- Güncelleme imzasının açık anahtarı derlemeye gömülür (gizli değildir). Dosya yoksa boş kalır ve program güncelleme kabul etmez. -->
+  <PropertyGroup>
+    <AcikAnahtarYeri Condition="'$(AcikAnahtarYeri)' == ''">$(MSBuildThisFileDirectory)..\..\tools\tabletdeck-pc-kurulum\pc-acik.pem</AcikAnahtarYeri>
+    <AcikAnahtar Condition="Exists('$(AcikAnahtarYeri)')">$([System.IO.File]::ReadAllText('$(AcikAnahtarYeri)').Replace('-----BEGIN PUBLIC KEY-----', '').Replace('-----END PUBLIC KEY-----', '').Replace('&#13;', '').Replace('&#10;', '').Trim())</AcikAnahtar>
+  </PropertyGroup>
+  <ItemGroup><AssemblyMetadata Include="AcikAnahtar" Value="$(AcikAnahtar)" /></ItemGroup>
+
+  <!-- Yardımcılar (DeckHost: WebView2 pencere, OverlayBridge: RTSS, UiBridge: Spotify/NVIDIA App erişilebilirlik köprüsü). -->
+  <ItemGroup>
+    <Yardimci Include="yardimcilar\DeckHost\DeckHost.csproj" Ad="DeckHost" />
+    <Yardimci Include="yardimcilar\OverlayBridge\OverlayBridge.csproj" Ad="OverlayBridge" />
+    <Yardimci Include="yardimcilar\UiBridge\UiBridge.csproj" Ad="UiBridge" />
+    <Yardimci Include="yardimcilar\AgIzleyici\AgIzleyici.csproj" Ad="AgIzleyici" />
+  </ItemGroup>
+  <Target Name="YardimcilariDerle" AfterTargets="Build" Condition="'$(TabletDeckYardimcisiz)' != '1'">
+    <MSBuild Projects="%(Yardimci.FullPath)" Targets="Restore" Properties="Configuration=$(Configuration)" />
+    <MSBuild Projects="%(Yardimci.FullPath)" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$(MSBuildProjectDirectory)\$(OutDir)helpers\%(Yardimci.Ad)\;_Yardimci=1" />
+  </Target>
+  <Target Name="YardimcilariYayimla" AfterTargets="Publish" Condition="'$(TabletDeckYardimcisiz)' != '1'">
+    <MSBuild Projects="%(Yardimci.FullPath)" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$([System.IO.Path]::GetFullPath('$(PublishDir)'))helpers\%(Yardimci.Ad)\;_Yardimci=1" />
+  </Target>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Alachem.TabletDeck.Testler" />
+  </ItemGroup>
+</Project>
