@@ -61,7 +61,7 @@ public class YedekTestleri(TestDb db) : IAsyncLifetime
         Environment.SetEnvironmentVariable("TABLETDECK_GELISTIRME", "1"); SunucuYedek.YenidenAc = _ => yeniden++; Guncelleme.Sifirla(); Guncelleme.Anahtar = () => Convert.ToBase64String(k.ExportSubjectPublicKeyInfo()); Guncelleme.SahteBaslat = p => { kurulan = p; return null; };
         s = await new SahteSunucu().Ac(); Guncelleme.Kaynak = new(s.Adres + "/yayin/"); Ac();
     }
-    void Ac() { f = new(); c = f.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("http://localhost"), HandleCookies = true }); c.DefaultRequestHeaders.Add("X-Deck-Token", TestDb.Anahtar); }
+    void Ac() { TestDb.KopyaKapansin(); f = new(); c = f.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("http://localhost"), HandleCookies = true }); c.DefaultRequestHeaders.Add("X-Deck-Token", TestDb.Anahtar); }
    
     public async Task DisposeAsync() { await SunucuBaglantisi.CikisAsync(); await f.DisposeAsync(); await s.DisposeAsync(); k.Dispose(); Environment.SetEnvironmentVariable("TABLETDECK_GELISTIRME", null); Guncelleme.SahteBaslat = null; Guncelleme.Kaynak = TestDb.Yok; Guncelleme.Sifirla(); }
 

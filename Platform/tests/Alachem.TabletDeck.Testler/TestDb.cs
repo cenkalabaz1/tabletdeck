@@ -51,7 +51,10 @@ public sealed class TestDb : IAsyncLifetime
         return await c.SatirlarAsync(sql, p);
     }
 
-    public Task Sifirla() => Super("TRUNCATE deck.belgeler, kimlik.oturumlar, kimlik.giris_denemeleri, kimlik.denetim, kimlik.hesaplar RESTART IDENTITY CASCADE");
+    /// <summary>Kapanan programın "tek kopya" kilidi, DisposeAsync döndükten biraz sonra bırakılabilir; o arada açılan ikinci kopya hemen çıkar.</summary>
+    public static void KopyaKapansin() => Assert.True(SpinWait.SpinUntil(() => { if (!Mutex.TryOpenExisting(KapanmaIstegi.KopyaAdi, out var m)) return true; m.Dispose(); Thread.Sleep(20); return false; }, 15_000), "Önceki kopya kapanmadı.");
+
+    public Task Sifirla() { KopyaKapansin(); return Super("TRUNCATE deck.belgeler, kimlik.oturumlar, kimlik.giris_denemeleri, kimlik.denetim, kimlik.hesaplar RESTART IDENTITY CASCADE"); }
 }
 
 [CollectionDefinition("db")]

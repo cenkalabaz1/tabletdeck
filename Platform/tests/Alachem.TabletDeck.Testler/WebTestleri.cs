@@ -111,7 +111,7 @@ public class WebTestleri(TestDb db) : IAsyncLifetime
             await Gonder(c, "/api/widgets", hatali, HttpStatusCode.BadRequest);
         await Gonder(c, "/api/widgets", new { action = "profile-import", profile = new { view = new { }, modules = new { }, command = "cmd.exe" } }, HttpStatusCode.BadRequest);
         // Yeniden başlatma sonrası (yeni süreç gibi) bellek dosyadan yüklenir.
-        await f.DisposeAsync(); f = new WebApplicationFactory<Program>();
+        await f.DisposeAsync(); TestDb.KopyaKapansin(); f = new WebApplicationFactory<Program>();
         var y = await Al(Istemci(), "/api/widgets");
         Assert.Equal("Oyun notum · ğüşiöç", J.S(y["note"]));
     }
