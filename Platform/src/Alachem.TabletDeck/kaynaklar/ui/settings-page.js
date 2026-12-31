@@ -230,13 +230,17 @@ for(const b of $$('.deck-nav button')){for(const n of[...b.childNodes])if(n.node
 const dock=$('.deck-dock');
 for(const n of $$('.deck-dock [data-icon]'))n.prepend(icon(n.dataset.icon));
 document.body.classList.add('dash-mode');if(dock)dock.hidden=false;
+// Telefonda Araçlar, Ara ve Profil sayfa gibi açılır: alt menüde açık olan yanar; Pano ve Ayarlar açık sayfayı kapatır.
+const dockYak=b=>{for(const x of dock.children){x.classList.toggle('on',x===b);if(x===b)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');}};
+dock.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.view)$('#main-dialog')?.close();else if(matchMedia('(max-width:700px)').matches)dockYak(b);},true);
+$('#modal-root').addEventListener('close',()=>{if(!$('#main-dialog[open]'))dockYak(dock.querySelector(`[data-view=${$('#settings-view').hidden?'dashboard':'settings'}]`));},true);
 // Alt menüdeki "Araçlar": sol menüdeki ve karşılama alanındaki bütün pencereler tek sayfada (normal arayüzle aynı özellikler).
 function toolsSheet(){
   const{body,dialog:d}=dialog('Araçlar','TabletDeck’in bütün pencereleri ve bölümleri.');
   d.classList.add('tools-sheet');
   const groups=[
     ['Pano bölümleri',[['jump','favorites','game','Kısayollar'],['jump','system','cpu','Sistem'],['jump','music','music','Müzik'],['jump','focus','timer','Odak'],['jump','notes','note','Notlar']]],
-    ['Pano',[['action','widgets','plus','Widget ekle'],['action','edit','edit',state.editing?'Düzenlemeyi bitir':'Düzenle'],['action','profiles','sun','Görünümler'],['action','work-controls','pulse','Çalışma kontrolleri']]],
+    ['Pano',[['action','search','search','Ara'],['action','widgets','plus','Widget ekle'],['action','edit','edit',state.editing?'Düzenlemeyi bitir':'Düzenle'],['action','profiles','sun','Görünümler'],['action','work-controls','pulse','Çalışma kontrolleri']]],
     ['Bilgisayar ve iPad',[['settings','gerekli','download','Gerekli uygulamalar'],['action','processes','apps','Çalışan uygulamalar'],['action','pair','tablet','iPad eşleştir'],['settings','baslangic','settings','Başlangıç ve kurulum'],['settings','baglanti','tablet','iPad bağlantısı']]],
     ['Hesap ve destek',[['action','account','user','Hesap'],['action','destek-update','download','Güncelleme'],['action','destek-report','info','Geliştiriciye haber ver'],['action','about','grid','TabletDeck hakkında'],['settings','yasal','info','Gizlilik ve yasal']]],
   ];

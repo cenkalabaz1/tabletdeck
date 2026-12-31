@@ -49,6 +49,8 @@ public static partial class SunucuBaglantisi
 
     // ---- Üst çubuktaki ışık
     static volatile bool bagli; static long sorulacak;
+    /// <summary>Durum penceresindeki "Yeniden dene": 30 saniyeyi beklemeden yoklatır.</summary>
+    public static void Sor() => Interlocked.Exchange(ref sorulacak, 0);
     /// <summary>Giriş yapılmış sunucu yanıt veriyor mu? Beklemeden son bilineni döndürür; en çok 30 saniyede bir arka planda yoklar. Bağlanılmadıysa istek çıkmaz.</summary>
     public static bool Isik()
     {

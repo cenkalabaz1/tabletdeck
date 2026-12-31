@@ -12,7 +12,7 @@ namespace Alachem.TabletDeck;
 /// <summary>Özgün TabletDeck HTTP sözleşmesi (server.py Handler): X-Deck-Token eşleştirme anahtarı, özgün CSP, 2 KB üstü gzip, aynı uç adları ve yanıtlar.</summary>
 public static partial class Uclar
 {
-    public const string Surum = "1.0.2";
+    public const string Surum = "1.0.3";
     /// <summary>kaynaklar/yasal.js içindeki SURUM ile aynı olmalı: kayıtta bu sürümün onayı istenir.</summary>
     public const string YasalSurum = "2026-12-06";
     public const string Csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'";
@@ -251,6 +251,7 @@ public static partial class Uclar
         d["monitor"] = Kapi.Acik("monitor") ? Izleyici.Anlik() : new JsonObject();
         d["gameMode"] = OyunModu.Anlik();
         d["focus"] = Masa.Odak();
+        if (Sorgu(c, "sunucu") == "1") SunucuBaglantisi.Sor();
         d["server"] = new JsonObject { ["connected"] = SunucuBaglantisi.Isik() };
         d["appUpdate"] = Guncelleme.Durum();
         d["hotkeys"] = Kisayollar.Anlik();
