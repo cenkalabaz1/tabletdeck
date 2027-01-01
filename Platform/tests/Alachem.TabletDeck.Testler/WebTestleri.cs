@@ -78,6 +78,12 @@ public class WebTestleri(TestDb db) : IAsyncLifetime
         Assert.Empty((await c.SendAsync(kucuk)).Content.Headers.ContentEncoding);
         await Al(c, "/ui/yok.js", HttpStatusCode.NotFound);
         await Al(c, "/assets/prompts/..%2Fapp.js", HttpStatusCode.NotFound);
+        foreach (var g in Directory.GetFiles(Path.Combine(Veri.Uygulama, "kaynaklar", "assets", "gorsel"), "*.svg"))
+        {
+            var s = await c.GetAsync("/assets/gorsel/" + Path.GetFileName(g));
+            Assert.Equal((HttpStatusCode.OK, "image/svg+xml"), (s.StatusCode, s.Content.Headers.ContentType?.MediaType));
+        }
+        await Al(c, "/assets/gorsel/..%2Ficon.svg", HttpStatusCode.NotFound);
     }
 
     [Fact]

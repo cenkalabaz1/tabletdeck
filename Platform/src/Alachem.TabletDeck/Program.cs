@@ -95,7 +95,6 @@ if (!iscisiz) foreach (var (ad, is_) in new (string, Action)[]
     Dur.Is(ad, () => { try { is_(); } catch (Exception e) when (!Dur.Istendi) { app.Logger.LogError(e, "İş parçacığı durdu: {Ad}", ad); } });
 try { Kutuphane.GerekliYaz(); } catch (Exception e) { app.Logger.LogWarning(e, "Gerekli uygulamalar dosyası yazılamadı"); }
 
-Console.WriteLine("TabletDeck açık. iPad bağlantısı için paneldeki Eşleştir düğmesini kullan.\nKapatmak için bu pencereyi kapat veya Ctrl+C.");
 if (!tarayicisiz)
 {
     var adres = $"http://127.0.0.1:{ayar.Port}/#token={Uclar.Anahtar}";

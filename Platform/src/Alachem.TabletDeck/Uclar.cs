@@ -12,7 +12,7 @@ namespace Alachem.TabletDeck;
 /// <summary>Özgün TabletDeck HTTP sözleşmesi (server.py Handler): X-Deck-Token eşleştirme anahtarı, özgün CSP, 2 KB üstü gzip, aynı uç adları ve yanıtlar.</summary>
 public static partial class Uclar
 {
-    public const string Surum = "1.0.3";
+    public const string Surum = "1.0.4";
     /// <summary>kaynaklar/yasal.js içindeki SURUM ile aynı olmalı: kayıtta bu sürümün onayı istenir.</summary>
     public const string YasalSurum = "2026-12-06";
     public const string Csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'";
@@ -153,12 +153,12 @@ public static partial class Uclar
         {
             var p = "/" + (yol ?? "");
             if (p.StartsWith("/ui/") && ui.Contains(p[4..])) { await Gonder(c, new Yanit(200, await File.ReadAllBytesAsync(Path.Combine(kok, "ui", p[4..])), "text/javascript")); return; }
-            if (p.StartsWith("/assets/prompts/"))
+            if (p.StartsWith("/assets/prompts/") || p.StartsWith("/assets/gorsel/"))
             {
                 var ad = p[(p.LastIndexOf('/') + 1)..];
                 if (ad.EndsWith(".svg") && ad.Replace("_", "").Replace("-", "").Replace(".svg", "") is { Length: > 0 } s && s.All(char.IsLetterOrDigit))
                 {
-                    var f = Path.Combine(kok, "assets", "prompts", ad);
+                    var f = Path.Combine(kok, "assets", p.StartsWith("/assets/gorsel/") ? "gorsel" : "prompts", ad);
                     if (File.Exists(f)) { await Gonder(c, new Yanit(200, await File.ReadAllBytesAsync(f), "image/svg+xml")); return; }
                 }
             }

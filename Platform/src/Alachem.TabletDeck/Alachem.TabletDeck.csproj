@@ -8,13 +8,15 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Uclar.Surum ile aynı olmalı (test denetler). -->
-    <Version>1.0.3</Version>
+    <Version>1.0.4</Version>
     <Product>TabletDeck</Product>
     <Company>Alachem</Company>
     <Authors>Alachem</Authors>
     <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <AssemblyName>Alachem.TabletDeck</AssemblyName>
+    <!-- Siyah konsol penceresi açılmaz; program panel penceresinden ya da saatin yanındaki simgeden kapatılır. Komutların çıktısı yönlendirilince yine okunur. -->
+    <OutputType>WinExe</OutputType>
     <RootNamespace>Alachem.TabletDeck</RootNamespace>
     <ApplicationIcon>TabletDeck.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
