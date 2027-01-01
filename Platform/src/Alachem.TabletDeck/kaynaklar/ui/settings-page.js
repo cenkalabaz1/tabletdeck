@@ -108,10 +108,10 @@ function baslangic(){
   if(document.documentElement.dataset.platform!=='linux'){
     const start=input('','checkbox');start.checked=!!state.live.desktop?.startup;start.onchange=safe(()=>api('desktop-startup',{enabled:start.checked}));
     out.push(panel('Windows','',checkRow(start,'Windows açıldığında TabletDeck’i başlat',''),row(click('Windows başlangıçları',()=>views.startup(),'apps'))));
-    // Pencereyi kapatınca: tamamen kapat ya da arka planda çalışmaya devam et (tepsi simgesinden yeniden açılır).
+    // Pencereyi kapatınca: sor, tamamen kapat ya da arka planda çalışmaya devam et (tepsi simgesinden yeniden açılır).
     const d=state.live.desktop||{};
-    const kapat=select([['quit','Tamamen kapat'],['background','Arka planda çalışmaya devam et']],d.closeAction||'quit');
-    kapat.onchange=safe(async()=>{const r=await api('desktop-settings',{closeAction:kapat.value});state.live.desktop={...state.live.desktop,...r};notify(kapat.value==='background'?'Pencere kapatılınca TabletDeck arka planda çalışacak.':'Pencere kapatılınca TabletDeck tamamen kapanacak.');});
+    const kapat=select([['ask','Her seferinde sor'],['quit','Tamamen kapat'],['background','Arka planda çalışmaya devam et']],d.closeAction||'ask');
+    kapat.onchange=safe(async()=>{const r=await api('desktop-settings',{closeAction:kapat.value});state.live.desktop={...state.live.desktop,...r};notify(kapat.value==='ask'?'Pencereyi kapatınca TabletDeck ne yapacağını soracak.':kapat.value==='background'?'Pencere kapatılınca TabletDeck arka planda çalışacak.':'Pencere kapatılınca TabletDeck tamamen kapanacak.');});
     // Hızlı panel: ekranın üst ortasında şerit; basınca telefon boyutunda mini widget'lar açılır.
     const cek=input('','checkbox');cek.checked=d.dropPanel!==false;
     cek.onchange=safe(async()=>{const r=await api('desktop-settings',{dropPanel:cek.checked});state.live.desktop={...state.live.desktop,...r};});

@@ -87,6 +87,14 @@ public class WebTestleri(TestDb db) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Kapatma_secimi_sorar_ve_hatirlar()
+    {
+        var c = Istemci();
+        foreach (var s in new[] { "quit", "background", "ask" }) Assert.Equal(s, J.S((await Gonder(c, "/api/desktop-settings", new { closeAction = s }))["closeAction"]));
+        await Gonder(c, "/api/desktop-settings", new { closeAction = "baska" }, HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Istek_boyutu_nesne_ve_kaynak_denetimi()
     {
         var c = Istemci();

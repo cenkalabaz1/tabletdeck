@@ -44,7 +44,7 @@ sealed class DeckWindow : Form {
   var menu=new ContextMenuStrip();menu.Items.Add("Paneli aç",null,async(_,_)=>{ShowPanel();await Post("desktop-mode",new{mode="desktop"});});menu.Items.Add("iPad bağlantısı",null,async(_,_)=>{ShowPanel();await Post("desktop-mode",new{mode="ipad"});web.CoreWebView2?.PostWebMessageAsJson("{\"action\":\"showPair\"}");});menu.Items.Add("Tamamen kapat",null,async(_,_)=>await QuitApplication());tray.ContextMenuStrip=menu;tray.DoubleClick+=async(_,_)=>{ShowPanel();await Post("desktop-mode",new{mode="desktop"});};
   HandleCreated+=(_,_)=>SetTitleBar(true,Color.FromArgb(15,18,23),Color.FromArgb(241,243,244));
   Shown+=async(_,_)=>await Initialize();
-  FormClosing+=async(_,e)=>{if(!exiting&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;if(CloseToBackground()){HidePanel();ShowTrayHint();}else await QuitApplication();}};
+  FormClosing+=async(_,e)=>{if(!exiting&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;var secim=CloseAction();if(secim=="ask"){if(panelReady&&!asked&&web.CoreWebView2 is not null){asked=true;web.CoreWebView2.PostWebMessageAsJson("{\"action\":\"askClose\"}");return;}asked=false;secim=AskClose();}await ApplyClose(secim);}};
   Resize+=async(_,_)=>{if(WindowState==FormWindowState.Minimized)await Suspend();else if(Visible)Resume();};
   timer.Tick+=(_,_)=>Tick();timer.Start();
  }
@@ -56,7 +56,7 @@ sealed class DeckWindow : Form {
    await core.CallDevToolsProtocolMethodAsync("Runtime.enable","{}");core.GetDevToolsProtocolEventReceiver("Runtime.exceptionThrown").DevToolsProtocolEventReceived+=(_,e)=>{try{using var d=JsonDocument.Parse(e.ParameterObjectAsJson);var detail=d.RootElement.GetProperty("exceptionDetails");SaveStatus(detail.TryGetProperty("exception",out var ex)&&ex.TryGetProperty("description",out var description)?description.GetString()?.Split('\n')[0]:"Panel JavaScript hatası");}catch{}};
    core.NavigationStarting+=(_,e)=>{if(!e.Uri.StartsWith("about:")&&(!Uri.TryCreate(e.Uri,UriKind.Absolute,out var u)||u.Scheme!="http"||u.Authority!=address.Authority))e.Cancel=true;};
    core.NewWindowRequested+=(_,e)=>{e.Handled=true;if(e.IsUserInitiated&&Uri.TryCreate(e.Uri,UriKind.Absolute,out var u)&&u.Scheme is "https" or "http")try{Process.Start(new ProcessStartInfo(u.ToString()){UseShellExecute=true});}catch{}};
-   core.WebMessageReceived+=(_,e)=>{try{using var d=JsonDocument.Parse(e.WebMessageAsJson);if(d.RootElement.TryGetProperty("type",out var type)&&type.GetString()=="panelReady"){panelReady=true;SaveStatus();SendView();}else if(type.GetString()=="theme")TitleBar(d.RootElement);}catch{}};
+   core.WebMessageReceived+=(_,e)=>{try{using var d=JsonDocument.Parse(e.WebMessageAsJson);if(d.RootElement.TryGetProperty("type",out var type)&&type.GetString()=="panelReady"){panelReady=true;SaveStatus();SendView();}else if(type.GetString()=="theme")TitleBar(d.RootElement);else if(type.GetString()=="closeChoice"){asked=false;_=ApplyClose(d.RootElement.GetProperty("choice").GetString());}}catch{}};
    core.NavigationCompleted+=async(_,e)=>{if(e.IsSuccess)lastError=null;SaveStatus(e.IsSuccess?null:e.WebErrorStatus.ToString());if(!wantsVisible)await Suspend();};
    core.ProcessFailed+=(_,e)=>{   // boş pencere kalmasın: sayfa çöktüyse yenile, tarayıcı süreci öldüyse kapan (panel yeniden açılınca yeni süreç başlar)
     if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.RenderProcessExited){panelReady=false;BeginInvoke(core.Reload);}
@@ -66,8 +66,19 @@ sealed class DeckWindow : Form {
   }catch(Exception error){SaveStatus(error.Message);}
  }
  async Task Post(string path,object data){try{using var req=new HttpRequestMessage(HttpMethod.Post,new Uri(address,"/api/"+path));req.Headers.Add("X-Deck-Token",token);req.Content=new StringContent(JsonSerializer.Serialize(data),Encoding.UTF8,"application/json");using var result=await http.SendAsync(req);}catch{}}
- // Kapatma ayarı TabletDeck'in yazdığı host-settings.json'dan okunur (closeAction: quit | background).
- bool CloseToBackground(){try{using var d=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"host-settings.json")));return d.RootElement.TryGetProperty("closeAction",out var c)&&c.GetString()=="background";}catch{return false;}}
+ // Kapatma ayarı TabletDeck'in yazdığı host-settings.json'dan okunur (closeAction: ask | quit | background).
+ string CloseAction(){try{using var d=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"host-settings.json")));return d.RootElement.TryGetProperty("closeAction",out var c)&&c.GetString() is "quit" or "background"?c.GetString()!:"ask";}catch{return "ask";}}
+ bool asked;   // soru panelde açık; yanıtlanmadan yeniden çarpıya basılırsa (sayfa donmuş olabilir) Windows penceresi sorar
+ async Task ApplyClose(string? secim){if(secim=="background"){HidePanel();ShowTrayHint();}else if(secim=="quit")await QuitApplication();}
+ // Yedek yol: panel daha açılmadıysa ya da yanıt vermiyorsa. Vazgeçilirse null döner, pencere açık kalır. "Bir daha sorma" seçimi Ayarlar'daki "Pencereyi kapatınca" alanına yazılır.
+ string? AskClose(){
+  var arka=new TaskDialogCommandLinkButton("Arka planda çalışsın","Saatin yanındaki simgeden yeniden açılır, iPad bağlı kalır.");
+  var kapat=new TaskDialogCommandLinkButton("Tamamen kapat","iPad bağlantısı da kesilir.");
+  var sayfa=new TaskDialogPage{Caption="TabletDeck",Heading="TabletDeck kapansın mı?",Buttons={arka,kapat,TaskDialogButton.Cancel},DefaultButton=arka,AllowCancel=true,Verification=new("Seçimimi hatırla (Ayarlar'dan değişir)")};
+  var b=TaskDialog.ShowDialog(this,sayfa);var s=b==arka?"background":b==kapat?"quit":null;
+  if(s!=null&&sayfa.Verification.Checked)_=Post("desktop-settings",new{closeAction=s});
+  return s;
+ }
  bool hintShown;
  void ShowTrayHint(){if(hintShown)return;hintShown=true;try{tray.ShowBalloonTip(4000,"TabletDeck arka planda çalışıyor","Açmak için simgeye tıkla. Tamamen kapatmak için simgeye sağ tıkla → Tamamen kapat.",ToolTipIcon.Info);}catch{}}
  async Task QuitApplication(){if(closing)return;closing=true;timer.Stop();await Post("quit",new{});ExitApp();}

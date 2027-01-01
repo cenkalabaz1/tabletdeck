@@ -214,13 +214,13 @@ public static class Masaustu
         HostAyarYaz();
     }
 
-    /// <summary>Pencere kapatılınca ne olsun: "quit" (tamamen kapat, varsayılan) ya da "background" (arka planda çalışmaya devam et).</summary>
-    public static string KapatmaDavranisi => J.S(Ayarlar()["closeAction"]) == "background" ? "background" : "quit";
+    /// <summary>Pencere kapatılınca ne olsun: "ask" (her seferinde sor, varsayılan), "quit" (tamamen kapat) ya da "background" (arka planda çalışmaya devam et).</summary>
+    public static string KapatmaDavranisi => J.S(Ayarlar()["closeAction"]) is "quit" or "background" ? J.S(Ayarlar()["closeAction"])! : "ask";
 
     // DeckHost penceresi kapatma ayarını bu dosyadan okur.
     static void HostAyarYaz() => Veri.Yaz("host-settings.json", new JsonObject { ["closeAction"] = KapatmaDavranisi });
 
-    /// <summary>POST /api/desktop-settings: closeAction (quit|background), dropPanel (hızlı panel açık/kapalı).</summary>
+    /// <summary>POST /api/desktop-settings: closeAction (ask|quit|background), dropPanel (hızlı panel açık/kapalı).</summary>
     public static JsonObject AyarDegistir(JsonObject body)
     {
         lock (Kilit)
@@ -230,7 +230,7 @@ public static class Masaustu
             {
                 switch (k)
                 {
-                    case "closeAction": if (J.S(v) is not ("quit" or "background")) throw new DeckHatasi("Geçersiz kapatma seçimi"); a[k] = J.S(v); break;
+                    case "closeAction": if (J.S(v) is not ("ask" or "quit" or "background")) throw new DeckHatasi("Geçersiz kapatma seçimi"); a[k] = J.S(v); break;
                     case "dropPanel": if (!J.Mantik(v)) throw new DeckHatasi("Geçersiz hızlı panel seçimi"); a[k] = J.Dogru(v); break;
                     case "dropSide": if (J.S(v) is not ("right" or "left" or "top")) throw new DeckHatasi("Geçersiz hızlı panel yeri"); a[k] = J.S(v); break;
                     default: throw new DeckHatasi("Geçersiz masaüstü ayarı");

@@ -15,6 +15,15 @@ function refreshOn(dialog,fn,ms=3000){const t=setInterval(()=>{if(dialog.open&&!
 async function updated(){await state.widgetsRefresh();state.renderLayout();}
 export async function show(name,data={}){if(views[name])return views[name](data);throw Error('Bu menü henüz tanımlı değil');}
 export const views={
+// PC penceresinin çarpısına basılınca (DeckHost "askClose" yollar). Cevap verilmeden kapatılırsa pencere açık kalır.
+async kapatSor(){
+  const{body,dialog:d}=dialog('TabletDeck kapansın mı?');d.classList.add('kapat-sor');let secim=null;
+  const hatirla=input('','checkbox'),l=el('label','','settings-check');l.append(hatirla,el('span','Seçimimi hatırla. Ayarlar’dan değişir.'));
+  const sec=(ad,aciklama,simge,deger)=>{const b=el('button','','kapat-secenek'),t=el('span');t.append(el('b',ad),el('small',aciklama));b.append(icon(simge),t);b.onclick=safe(async()=>{if(hatirla.checked)state.live.desktop={...state.live.desktop,...await api('desktop-settings',{closeAction:deger})};secim=deger;d.close();});return b;};
+  const arka=sec('Arka planda çalışsın','Saatin yanındaki simgeden açılır, iPad bağlı kalır.','monitor','background');
+  body.append(arka,sec('Tamamen kapat','iPad bağlantısı da kesilir.','power','quit'),l);arka.focus();
+  d.addEventListener('close',()=>window.chrome.webview.postMessage({type:'closeChoice',choice:secim}),{once:true});
+},
 async monitorSettings(){const{body,dialog:d}=dialog('Sistem izleyiciyi özelleştir','Hem panodaki kart hem masaüstü widget’ı bu ölçüleri gösterir. En fazla 8 ölçü; ilk dört yüzde ölçüsü halka olarak çizilir.');const m=await api('monitor'),s=m.settings||{},secili=new Set(s.metrics||[]);const list=el('div','','module-grid');for(const[k,ad]of Object.entries(MONITOR_METRICS)){const label=el('label','','module-choice'),text=el('div'),c=input('','checkbox');c.checked=secili.has(k);c.onchange=()=>{c.checked?secili.add(k):secili.delete(k);};text.append(el('strong',ad));label.append(text,c);list.append(label);}const desk=input('','checkbox');desk.checked=!!s.desktop;body.append(list,field('Masaüstünde göster (sağ üst köşe, hep üstte; sürükleyerek taşınır)',desk),button('Kaydet','','check','primary'));body.lastChild.onclick=safe(async()=>{const metrics=Object.keys(MONITOR_METRICS).filter(k=>secili.has(k));if(!metrics.length||metrics.length>8)throw Error('1 ile 8 arası ölçü seç.');state.live.monitor=await api('monitor',{metrics,desktop:desk.checked});d.close();notify('Sistem izleyici güncellendi.');});},
 onboarding:showOnboarding,
 async destekUpdate(){

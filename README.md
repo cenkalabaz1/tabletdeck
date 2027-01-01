@@ -1,6 +1,6 @@
 <p align="center"><img src="gorseller/ikon.png" width="96" alt="TabletDeck simgesi"></p>
 <h1 align="center">TabletDeck</h1>
-<p align="center">Windows bilgisayarı için kontrol paneli; aynı ağdaki iPad'den de kullanılır.<br>Sürüm <b>1.0.4</b> · <a href="../../releases/latest">İndir</a></p>
+<p align="center">Windows bilgisayarı için kontrol paneli; aynı ağdaki iPad'den de kullanılır.<br>Sürüm <b>1.0.5</b> · <a href="../../releases/latest">İndir</a></p>
 
 ![Pano](gorseller/pano.jpg)
 
@@ -38,12 +38,12 @@ Kurulum dosyaları [Releases](../../releases/latest) sayfasındadır.
 
 | Dosya | Ne işe yarar |
 |---|---|
-| `TabletDeck-Kur-1.0.4.exe` | Kurulum ve üstüne güncelleme; .NET içindedir |
-| `pc.json`, `TabletDeck-PC-1.0.4.tar` | İmzalı güncelleme bilgisi; kurulu program kendisi kullanır |
+| `TabletDeck-Kur-1.0.5.exe` | Kurulum ve üstüne güncelleme; .NET içindedir |
+| `pc.json`, `TabletDeck-PC-1.0.5.tar` | İmzalı güncelleme bilgisi; kurulu program kendisi kullanır |
 | `KURULUM.txt` | Kurulum adımları |
 | `SHA256SUMS.txt` | İnen dosyaların doğruluğunu denetlemek için |
 
-1. `TabletDeck-Kur-1.0.4.exe` dosyasını çalıştır. Yönetici izni istemez.
+1. `TabletDeck-Kur-1.0.5.exe` dosyasını çalıştır. Yönetici izni istemez.
 2. Başlat menüsünden aç. Başka program kurmak gerekmez; ayrıntı [KURULUM.txt](KURULUM.txt) dosyasındadır.
 
 **Güncelleme:** Program yeni sürümü bu sayfadan kendisi görür, üst çubuktaki **Sürüm** düğmesinde yazar. "İndir ve kur" denmeden kurulmaz; imzası doğru olmayan ya da eski sürüm kabul edilmez. 1.0.1 ve öncesinden bir kez yeni setup ile geçilir; PostgreSQL'i yeni sürüm bir kez açılmadan kaldırma, eski ayarların oradan alınır.
@@ -67,10 +67,10 @@ Derlemek için Windows ve .NET 10 gerekir: `dotnet build Platform/src/Alachem.Ta
 ## Yeni sürüm
 
 1. `Uclar.cs` içindeki `Surum` ile `Alachem.TabletDeck.csproj` içindeki `Version` artırılır, `surum-notlari/<sürüm>.md` yazılır ("- " ile başlayan satırlar programda gösterilir), `README.md` güncellenir.
-2. `v1.0.4` biçiminde etiket: Actions testleri koşar, setup'ı ve `SHA256SUMS.txt` dosyasını **taslak** Release'e koyar.
+2. `v1.0.5` biçiminde etiket: Actions testleri koşar, setup'ı ve `SHA256SUMS.txt` dosyasını **taslak** Release'e koyar.
 3. İmza anahtarının bulunduğu bilgisayarda taslaktaki iki dosya aynı klasöre indirilir:
-   `powershell -ExecutionPolicy Bypass -File Platform\tools\tabletdeck-pc-kurulum\imzala.ps1 -Setup <TabletDeck-Kur-1.0.4.exe> -Notlar surum-notlari\1.0.4.md`
-4. Çıkan `pc.json`, `TabletDeck-PC-1.0.4.tar` ve yenilenen `SHA256SUMS.txt` Release'e konur, taslak yayımlanır.
+   `powershell -ExecutionPolicy Bypass -File Platform\tools\tabletdeck-pc-kurulum\imzala.ps1 -Setup <TabletDeck-Kur-1.0.5.exe> -Notlar surum-notlari\1.0.5.md`
+4. Çıkan `pc.json`, `TabletDeck-PC-1.0.5.tar` ve yenilenen `SHA256SUMS.txt` Release'e konur, taslak yayımlanır.
 
 Açık anahtar `Platform/tools/tabletdeck-pc-kurulum/pc-acik.pem` dosyasıdır; yoksa sürüm üretilmez. Anahtar bir kez `anahtar-uret.ps1` ile üretilir.
 

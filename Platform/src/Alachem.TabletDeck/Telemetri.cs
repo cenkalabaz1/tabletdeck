@@ -75,12 +75,13 @@ public sealed class NvidiaAkis
         {
             // Uykudan ya da sürücü güncellemesinden sonra nvidia-smi açık kalıp ölçüm vermeyebilir; 30 sn susarsa yenilenir.
             if (surec is { } eski && (eski.HasExited || Environment.TickCount64 - Math.Max(damga, baslangic) > 30_000)) { surec = null; Kapat(eski); }
-            if (surec is null && Environment.TickCount64 >= yeniden)
+            if (surec is null && !Dur.Kaynak.IsCancellationRequested && Environment.TickCount64 >= yeniden)
             {
                 yeniden = Environment.TickCount64 + 15_000;
                 try
                 {
-                    var b = new ProcessStartInfo("nvidia-smi") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+                    // Çalışma klasörü program klasörü olursa açık kalan nvidia-smi güncellemeyi kilitler
+                    var b = new ProcessStartInfo("nvidia-smi") { WorkingDirectory = Path.GetTempPath(), UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
                     foreach (var a in new[] { "--id=0", "--query-gpu=" + Alanlar, "--format=csv,noheader,nounits", "--loop-ms=3000" }) b.ArgumentList.Add(a);
                     var p = Process.Start(b)!; surec = p; baslangic = Environment.TickCount64;
                     p.ErrorDataReceived += (_, _) => { }; p.BeginErrorReadLine();
