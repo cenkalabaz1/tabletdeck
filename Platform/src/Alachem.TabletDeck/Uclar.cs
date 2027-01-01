@@ -14,7 +14,7 @@ public static partial class Uclar
 {
     public const string Surum = "1.0.7";
     /// <summary>kaynaklar/yasal.js içindeki SURUM ile aynı olmalı: kayıtta bu sürümün onayı istenir.</summary>
-    public const string YasalSurum = "2026-12-06";
+    public const string YasalSurum = "2027-01-01";
     public const string Csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'";
     public static string Anahtar { get; private set; } = "";
     public static int Port { get; set; } = 8765;
@@ -74,6 +74,7 @@ public static partial class Uclar
             var post = HttpMethods.IsPost(c.Request.Method);
             if (!post && !HttpMethods.IsGet(c.Request.Method) && !HttpMethods.IsHead(c.Request.Method)) { await Gonder(c, Yanit.Hata(405, "İzin verilmeyen yöntem")); return; }
             if ((c.Request.Path.StartsWithSegments("/api") || post) && !Yetkili(c)) { await Gonder(c, Yanit.Hata(401, post ? "Eşleştirme gerekli" : "PC’deki eşleştirme bağlantısını aç.")); return; }
+            if (c.Request.Path.StartsWithSegments("/api")) BaglantiDurumu.Goruldu(c);
             if (post)
             {
                 var origin = c.Request.Headers.Origin.ToString();
@@ -230,12 +231,18 @@ public static partial class Uclar
             case "/api/requirements": Kutuphane.GerekliYaz(); return new Yanit(200, File.ReadAllBytes(Veri.Yol("Gerekli-uygulamalar.txt")), "text/plain");
             case "/api/pair":
             {
-                var adresler = Dns.GetHostAddresses(Dns.GetHostName()).Where(a => a.AddressFamily == AddressFamily.InterNetwork).Select(a => a.ToString()).Distinct().Where(a => !a.StartsWith("127.")).Order(StringComparer.Ordinal);
-                return Yanit.Json(200, new JsonObject { ["links"] = J.DiziYap(adresler.Select(a => $"http://{a}:{Port}/#token={Anahtar}")) });
+                var adresler = Adresler();
+                // "uzak": Tailscale adresi (100.64.0.0/10); aynı hesaptaki cihazlar ev dışından da açar. Sunucuyla ilgisi yoktur
+                JsonArray Bag(bool uzak) => J.DiziYap(adresler.Where(a => TailscaleMi(a) == uzak).Select(a => (JsonNode?)$"http://{a}:{Port}/#token={Anahtar}"));
+                return Yanit.Json(200, new JsonObject { ["links"] = Bag(false), ["uzak"] = Bag(true) });
             }
             default: return Yanit.Hata(404, "Bulunamadı");
         }
     }
+
+    /// <summary>Bu bilgisayarın ağ adresleri (IPv4).</summary>
+    internal static IEnumerable<string> Adresler() => Dns.GetHostAddresses(Dns.GetHostName()).Where(a => a.AddressFamily == AddressFamily.InterNetwork).Select(a => a.ToString()).Distinct().Where(a => !a.StartsWith("127.")).Order(StringComparer.Ordinal);
+    internal static bool TailscaleMi(string ip) => IPAddress.TryParse(ip, out var a) && a.GetAddressBytes() is [100, >= 64 and < 128, _, _];
 
     static JsonObject Durum_(HttpContext c)
     {

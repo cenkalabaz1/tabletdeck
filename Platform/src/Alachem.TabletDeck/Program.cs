@@ -90,7 +90,7 @@ if (!iscisiz) foreach (var (ad, is_) in new (string, Action)[]
 {
     ("ses-olcer", SesOlcer.Ana.Isci), ("cihazlar", Cihazlar.Ana.Isci), ("kurulum", Kurulum.Isci), ("masa", Masa.Isci), ("oyun", OyunTanima.Isci),
     ("isik", Isik.Isci), ("katman", Katman.Isci), ("telemetri", Isciler.Telemetri), ("sensorler", Isciler.Sensorler), ("kare", Isciler.Kare), ("ses-studyosu", () => SesStudyosu.Baslat()),
-    ("guncelleme", Isciler.Guncellemeler), ("ses", Isciler.SesDurumu), ("ekran", Isciler.Ekran), ("spotify", Isciler.Spotify), ("otobaslat", Isciler.OtomatikBaslat), ("izleyici", Izleyici.Isci), ("cekmece", Cekmece.Isci), ("sunucu-yedek", SunucuYedek.Isci), ("oyunmodu", OyunModu.Isci), ("kisayollar", Kisayollar.Isci),
+    ("guncelleme", Isciler.Guncellemeler), ("ses", Isciler.SesDurumu), ("ekran", Isciler.Ekran), ("spotify", Isciler.Spotify), ("otobaslat", Isciler.OtomatikBaslat), ("izleyici", Izleyici.Isci), ("cekmece", Cekmece.Isci), ("sunucu-yedek", SunucuYedek.Isci), ("baglanti-durumu", BaglantiDurumu.Isci), ("oyunmodu", OyunModu.Isci), ("kisayollar", Kisayollar.Isci),
 })
     Dur.Is(ad, () => { try { is_(); } catch (Exception e) when (!Dur.Istendi) { app.Logger.LogError(e, "İş parçacığı durdu: {Ad}", ad); } });
 try { Kutuphane.GerekliYaz(); } catch (Exception e) { app.Logger.LogWarning(e, "Gerekli uygulamalar dosyası yazılamadı"); }

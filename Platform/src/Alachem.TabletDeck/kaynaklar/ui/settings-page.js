@@ -10,9 +10,9 @@ const SECTIONS=[
   ['hesap','Hesap','user','Giriş ve kişiselleştirme eşitlemesi'],
   ['baslangic','Başlangıç ve kurulum','bolt','Windows açılışı, pencere, kurulum'],
   ['oyun','Oyun modu ve tuşlar','game','Oyun açılınca yapılanlar, kısayollar'],
-  ['baglanti','iPad bağlantısı','tablet','Eşleştirme ve bağlantı durumu'],
+  ['baglanti','Tablet ve telefon','tablet','Aynı ağdan ya da uzaktan bağlan'],
   ['gerekli','Gerekli uygulamalar','apps','Özelliklerin kullandığı programlar'],
-  ['yedek','Sunucuya yedekle','history','Yedek alma ve geri yükleme'],
+  ['yedek','Sunucu hesabı ve yedek','history','Yedek alma ve geri yükleme'],
   ['destek','Güncelleme ve destek','download','Sürüm, geliştiriciye haber ver'],
   ['yasal','Gizlilik ve yasal','info','KVKK, çerezler, kullanım koşulları'],
 ];
@@ -143,7 +143,43 @@ function oyun(){
 
 function baglanti(){
   const st=$('#connection')?.textContent?.trim()||'Yerel panel';
-  return[panel('iPad bağlantısı','PC ve iPad aynı yerel ağda olmalı. Eşleştirme bağlantısı anahtar içerir; paylaşma.',el('p','Durum: '+st,'hint'),row(click('iPad eşleştir',()=>views.pair(),'tablet','primary'),click('Çalışan uygulamalar',()=>views.processes(),'apps')))];
+  return[panel('Tablet ve telefon','Cihaz doğrudan bu bilgisayara bağlanır, sunucu gerekmez. Bağlantı anahtar içerir; paylaşma.',el('p','Durum: '+st,'hint'),row(click('Cihaz bağla',()=>views.pair(),'tablet','primary'),click('Çalışan uygulamalar',()=>views.processes(),'apps'))),uzaktan()];
+}
+
+// Uzaktan bağlantı rehberi: program yalnız yolu gösterir, bağlantıyı herkes kendi Tailscale hesabıyla kurar.
+function uzaktan(){
+  const durum=el('p','Bu bilgisayarda uzaktan bağlantı: denetleniyor…','uzak-durum');durum.setAttribute('role','status');
+  const yenile=async()=>{
+    let hazir=false,metin='durum okunamadı';
+    try{hazir=!!(await api('pair')).uzak?.length;metin=hazir?'hazır':'Tailscale kapalı';}catch{}
+    const yazi='Bu bilgisayarda uzaktan bağlantı: '+metin;if(durum.textContent!==yazi)durum.textContent=yazi;durum.classList.toggle('hazir',hazir);
+  };
+  yenile();
+  // Tailscale açılınca durum kendiliğinden güncellensin; bölüm kapanınca sayaç durur.
+  const sayac=setInterval(()=>{if(!durum.isConnected)clearInterval(sayac);else if(!document.hidden&&durum.offsetParent)yenile();},5000);
+
+  const indir=el('a','Tailscale’i indir');indir.href='https://tailscale.com/download';indir.target='_blank';indir.rel='noreferrer';
+  const adim=(metin,...ek)=>{const li=el('li');li.append(el('span',metin),...ek);return li;};
+  const ADIMLAR={
+    pc:['Bilgisayar','apps',()=>[
+      adim('Tailscale hesabı aç (Google, Apple ya da Microsoft hesabıyla olur) ve programı bu bilgisayara kur.',indir),
+      adim('Tailscale’de aynı hesapla gir.'),
+      adim('Yukarıdaki durum “hazır” olunca bitti; dışarıdan bağlanırken bilgisayar açık kalmalı.')]],
+    mobil:['Tablet / telefon','tablet',()=>[
+      adim('App Store ya da Google Play’den Tailscale’i kur.'),
+      adim('Bilgisayardakiyle aynı hesapla gir.'),
+      adim('“Bağlantıyı göster”e bas ve “Uzaktan” altındaki adresi cihazda aç.',click('Bağlantıyı göster',()=>views.pair(),'tablet','primary')),
+      adim('Ana ekrana ekle: iPhone ve iPad’de Paylaş, Android’de tarayıcı menüsü.')]],
+  };
+  const liste=el('ol','','uzak-adimlar');liste.hidden=true;
+  const secim=row();secim.classList.add('uzak-secim');secim.setAttribute('role','group');secim.setAttribute('aria-label','Hangi cihazı kuruyorsun?');
+  for(const[ad,simge,adimlar]of Object.values(ADIMLAR)){
+    const b=button(ad,'',simge,'secondary');b.setAttribute('aria-pressed','false');
+    b.onclick=()=>{for(const x of secim.children)x.setAttribute('aria-pressed',String(x===b));liste.replaceChildren(...adimlar());liste.hidden=false;yenile();};
+    secim.append(b);
+  }
+  return panel('Uzaktan bağlantı','Dışarıdayken de bağlanmak için cihazını seç.',durum,secim,liste,
+    el('p','Bağlantı yalnız sana özeldir, bizim sunucumuzdan geçmez, içeriğini biz göremeyiz.','hint'));
 }
 
 function destek(){
@@ -154,20 +190,20 @@ function destek(){
 // Sunucuya yedekle: isteğe bağlı, kapalı başlar. Yalnız bu bilgisayardan yönetilir (iPad'de yalnız açıklama çıkar).
 function yedek(){
   const tarih=s=>s?new Date(s*1000).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'}):'Henüz yok',boy=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1)+' MB';
-  const ANLAT='Düzen, düğme, profil ve ayarların kendi TabletDeck sunucunda da dursun. Parolan, oturumun ve iPad eşleştirme anahtarın yedeğe girmez. Sunucu kapalıyken TabletDeck aynen çalışır.';
+  const ANLAT='Düzen, düğme, profil ve ayarların kendi TabletDeck sunucunda da dursun. Parolan, oturumun ve iPad eşleştirme anahtarın yedeğe girmez. Sunucu kapalıyken TabletDeck aynen çalışır. Tablet ve telefonun bağlanması sunucudan geçmez.';
   const n=el('div','','yedek');n.append(el('p','Yükleniyor…','hint'));
-  const geri=async g=>{if(!confirm('Bugünkü düzen ve ayarların yedektekiyle değişecek. Önce bugünkü hâli bu bilgisayara yedeklenir, sonra TabletDeck yeniden açılır. Sürsün mü?'))return;await api('yedek/geri',{...g,confirm:true});n.replaceChildren(panel('Sunucuya yedekle','',el('p','Yedek geri yükleniyor. TabletDeck yeniden açılıyor…')));};
+  const geri=async g=>{if(!confirm('Bugünkü düzen ve ayarların yedektekiyle değişecek. Önce bugünkü hâli bu bilgisayara yedeklenir, sonra TabletDeck yeniden açılır. Sürsün mü?'))return;await api('yedek/geri',{...g,confirm:true});n.replaceChildren(panel('Sunucu hesabı ve yedek','',el('p','Yedek geri yükleniyor. TabletDeck yeniden açılıyor…')));};
   const yereller=d=>{if(!d.yerel.length)return[];const l=el('div','','yedek-liste');for(const ad of d.yerel){const m=ad.match(/^yerel-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/),s=el('div','','yedek-satir'),t=el('span');t.append(el('b',`${m[3]}.${m[2]}.${m[1]} ${m[4]}:${m[5]}`),el('small','Geri yüklemeden önceki hâl'));s.append(t,row(click('Geri yükle',()=>geri({yerel:ad}))));l.append(s);}return[panel('Bu bilgisayardaki yedekler','Geri yüklemeden önce kendiliğinden alınır; son 10 tanesi durur.',l)];};
   const bagla=d=>{
     const adres=input(d.adres||'','text','https://ad.ağ.ts.net:49754'),kim=input(d.kullanici||'','text',''),parola=input('','password','');adres.spellcheck=false;kim.autocomplete='username';parola.autocomplete='current-password';
-    n.replaceChildren(panel('Sunucuya yedekle',ANLAT,field('Sunucu adresi',adres),field('Kullanıcı adı',kim),field('Parola',parola),el('p',d.sonHata||'Hesap sunucuda açılır. Parola saklanmaz; oturum bu Windows hesabına bağlı şifreli tutulur.','hint'),
+    n.replaceChildren(panel('Sunucu hesabı ve yedek',ANLAT,field('Sunucu adresi',adres),field('Kullanıcı adı',kim),field('Parola',parola),el('p',d.sonHata||'Hesap sunucuda açılır. Parola saklanmaz; oturum bu Windows hesabına bağlı şifreli tutulur.','hint'),
       row(click('Bağlan',async()=>{const p=parola.value;parola.value='';ciz(await api('yedek/baglan',{adres:adres.value.trim(),username:kim.value.trim(),password:p}));},'','primary'))),...yereller(d));
   };
   const ciz=d=>{
     if(!d.bagli)return bagla(d);
     const oto=input('','checkbox');oto.checked=d.otomatik;oto.onchange=safe(async()=>{ciz(await api('yedek/otomatik',{enabled:oto.checked}));});
     const son=el('p',`Son yedek: ${tarih(d.sonYedek)}`),liste=el('div','','yedek-liste'),sunucu=el('p','','hint');liste.append(el('p','Yükleniyor…','hint'));
-    n.replaceChildren(panel('Sunucuya yedekle',ANLAT,el('p',`${d.kullanici} · ${d.adres}`,'yedek-adres'),son,...(d.sonHata?[el('p',d.sonHata,'yedek-hata')]:[]),checkRow(oto,'Günde bir kendiliğinden yedekle','TabletDeck açıkken çalışır.'),
+    n.replaceChildren(panel('Sunucu hesabı ve yedek',ANLAT,el('p',`${d.kullanici} · ${d.adres}`,'yedek-adres'),son,...(d.sonHata?[el('p',d.sonHata,'yedek-hata')]:[]),checkRow(oto,'Günde bir kendiliğinden yedekle','TabletDeck açıkken çalışır.'),
       row(click('Şimdi yedekle',async()=>{const r=await api('yedek/simdi',{});notify(r.ayni?'Son yedekten beri değişiklik yok.':'Yedek alındı.');ciz(await api('yedek'));},'','primary'),click('Bağlantıyı kes',async()=>ciz(await api('yedek/cik',{})))),sunucu),
       panel('Sunucudaki yedekler','Son 30 yedek durur.',liste),...yereller(d));
     api('yedek/liste').then(r=>liste.replaceChildren(...(r.yedekler.length?r.yedekler.map(y=>{const s=el('div','','yedek-satir'),t=el('span');t.append(el('b',tarih(Date.parse(y.zaman)/1000)),el('small',`${y.bilgisayar} · sürüm ${y.surum} · ${boy(y.boy)}`));
@@ -175,7 +211,7 @@ function yedek(){
     // Yalnız sunucunun yöneticisine: sunucunun kendi yeni sürümü
     api('yedek/depo').then(r=>{sunucu.textContent=r.yeni?`Sunucunun yeni sürümü var: ${r.yeni} (kurulu ${r.surum}). Kurulumu sunucunun başında yapılır.`:r.acik?(r.hata||''):'Sunucuda GitHub’dan alma kapalı; yeni sürümü elle seçilen paketten kurabilirsin.';}).catch(()=>{});
   };
-  api('yedek').then(ciz).catch(e=>n.replaceChildren(panel('Sunucuya yedekle',ANLAT,el('p',e.message,'hint'))));
+  api('yedek').then(ciz).catch(e=>n.replaceChildren(panel('Sunucu hesabı ve yedek',ANLAT,el('p',e.message,'hint'))));
   return[n];
 }
 
@@ -241,7 +277,7 @@ function toolsSheet(){
   const groups=[
     ['Pano bölümleri',[['jump','favorites','game','Kısayollar'],['jump','system','cpu','Sistem'],['jump','music','music','Müzik'],['jump','focus','timer','Odak'],['jump','notes','note','Notlar']]],
     ['Pano',[['action','search','search','Ara'],['action','widgets','plus','Widget ekle'],['action','edit','edit',state.editing?'Düzenlemeyi bitir':'Düzenle'],['action','profiles','sun','Görünümler'],['action','work-controls','pulse','Çalışma kontrolleri']]],
-    ['Bilgisayar ve iPad',[['settings','gerekli','download','Gerekli uygulamalar'],['action','processes','apps','Çalışan uygulamalar'],['action','pair','tablet','iPad eşleştir'],['settings','baslangic','settings','Başlangıç ve kurulum'],['settings','baglanti','tablet','iPad bağlantısı']]],
+    ['Bilgisayar ve iPad',[['settings','gerekli','download','Gerekli uygulamalar'],['action','processes','apps','Çalışan uygulamalar'],['action','pair','tablet','iPad eşleştir'],['settings','baslangic','settings','Başlangıç ve kurulum'],['settings','baglanti','tablet','Tablet ve telefon']]],
     ['Hesap ve destek',[['action','account','user','Hesap'],['action','destek-update','download','Güncelleme'],['action','destek-report','info','Geliştiriciye haber ver'],['action','about','grid','TabletDeck hakkında'],['settings','yasal','info','Gizlilik ve yasal']]],
   ];
   for(const[title,items]of groups){

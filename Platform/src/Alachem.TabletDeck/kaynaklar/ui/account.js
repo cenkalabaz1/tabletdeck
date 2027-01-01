@@ -157,7 +157,7 @@ export async function accountDialog(){
     const register=formu(async()=>{
       if(rp.value!==rp2.value)throw Error('Parolalar aynı değil.');
       if(!consent.checked)throw Error('Kayıt için kullanım koşullarını ve KVKK aydınlatma metnini onaylamalısın.');
-      const r=await api('hesap/kayit',{username:ru.value.trim(),name:rn.value.trim(),email:re.value.trim()||null,password:rp.value,consent:window.DECK_YASAL?.surum||'2026-12-06'});
+      const r=await api('hesap/kayit',{username:ru.value.trim(),name:rn.value.trim(),email:re.value.trim()||null,password:rp.value,consent:window.DECK_YASAL?.surum||'2027-01-01'});
       if(r.status==='etkin'){await api('hesap/giris',{username:ru.value.trim(),password:rp.value,remember:true});rp.value=rp2.value='';const s=await api('hesap/durum');await startSession(s.me);d.close();notify('Hesap açıldı. Bu paneldeki kişiselleştirmen hesabına kaydedildi.');}
       else{rp.value=rp2.value='';show(false);lu.value=ru.value.trim();msg.textContent='Kayıt alındı; şimdi buradan giriş yapabilirsin.';}
     });

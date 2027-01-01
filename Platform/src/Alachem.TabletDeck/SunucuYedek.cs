@@ -138,7 +138,7 @@ public static partial class SunucuYedek
         var a = SunucuBaglantisi.Ayar();
         return new JsonObject
         {
-            ["adres"] = SunucuBaglantisi.Adres, ["kullanici"] = J.S(a["kullanici"]), ["bagli"] = SunucuBaglantisi.OturumVar, ["otomatik"] = J.Dogru(a["otomatik"]),
+            ["adres"] = SunucuBaglantisi.Adres ?? SunucuBaglantisi.Sunucumuz(), ["kullanici"] = J.S(a["kullanici"]), ["bagli"] = SunucuBaglantisi.OturumVar, ["otomatik"] = J.Dogru(a["otomatik"]),
             ["sonYedek"] = a["sonYedek"]?.DeepClone(), ["sonHata"] = J.S(a["sonHata"]), ["sonGeri"] = a["sonGeri"]?.DeepClone(), ["yerel"] = J.DiziYap(Yereller()),
         };
     }

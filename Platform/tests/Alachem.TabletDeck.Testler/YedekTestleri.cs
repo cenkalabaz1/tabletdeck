@@ -17,7 +17,7 @@ namespace Alachem.TabletDeck.Testler;
 /// <summary>TabletDeck sunucusunun (giriş, yedek uçları) ve GitHub yayınının (/yayin) yerine geçer. Kapıyı işletim sistemi seçer.</summary>
 sealed class SahteSunucu : IAsyncDisposable
 {
-    readonly WebApplication _a; public string Adres = ""; public readonly List<string> Istekler = []; public readonly List<JsonObject> Yedekler = []; public JsonObject? Pc; public byte[] Paket = []; public int YayinKodu = 404; public readonly List<string> YayinBasliklari = []; public bool OturumBitti, Bozuk;
+    readonly WebApplication _a; public string Adres = ""; public readonly List<string> Istekler = []; public readonly List<JsonObject> Yedekler = []; public JsonObject? Pc; public byte[] Paket = []; public int YayinKodu = 404; public readonly List<string> YayinBasliklari = []; public bool OturumBitti, Bozuk; public readonly List<JsonObject> Baglantilar = []; public int BaglantiKodu = 200;
     public SahteSunucu()
     {
         var b = WebApplication.CreateSlimBuilder(); b.WebHost.UseUrls("http://127.0.0.1:0"); _a = b.Build();
@@ -26,7 +26,7 @@ sealed class SahteSunucu : IAsyncDisposable
             lock (Istekler) Istekler.Add(c.Request.Method + " " + c.Request.Path);
             if (c.Request.Path.StartsWithSegments("/yayin")) { lock (Istekler) YayinBasliklari.AddRange(c.Request.Headers.Select(h => h.Key)); await next(); return; }
             if (c.Request.Headers["X-TabletDeck"] != "1") { c.Response.StatusCode = 403; return; }
-            if (c.Request.Path.StartsWithSegments("/api/yedek") && (OturumBitti || c.Request.Cookies["tabletdeck_sunucu"] != "oturum-1")) { c.Response.StatusCode = 401; await c.Response.WriteAsJsonAsync(new { error = "Giriş yapın." }); return; }
+            if ((c.Request.Path.StartsWithSegments("/api/yedek") || c.Request.Path.StartsWithSegments("/api/baglanti")) && (OturumBitti || c.Request.Cookies["tabletdeck_sunucu"] != "oturum-1")) { c.Response.StatusCode = 401; await c.Response.WriteAsJsonAsync(new { error = "Giriş yapın." }); return; }
             await next();
         });
         _a.MapPost("/api/hesap/giris", async (HttpContext c) =>
@@ -37,6 +37,7 @@ sealed class SahteSunucu : IAsyncDisposable
         _a.MapPost("/api/hesap/cikis", () => Results.Json(new { ok = true }));
         _a.MapGet("/api/yedek", () => Results.Json(new { yedekler = Yedekler.Select((y, i) => new { id = i + 1, sha256 = (string?)y["sha256"] }) }));
         _a.MapPost("/api/yedek", async (HttpContext c) => { Yedekler.Add((JsonObject)(await JsonNode.ParseAsync(c.Request.Body))!); return Results.Json(new { ok = true, id = Yedekler.Count, ayni = false }); });
+        _a.MapPost("/api/baglanti", async (HttpContext c) => { Baglantilar.Add((JsonObject)(await JsonNode.ParseAsync(c.Request.Body))!); return Results.StatusCode(BaglantiKodu); });
         _a.MapGet("/api/yedek/{id:int}", (int id) => Results.Json(new { sha256 = (string?)Yedekler[id - 1]["sha256"], veri = (string?)Yedekler[id - 1]["veri"] + (Bozuk ? " " : "") }));
         // GitHub gibi: dosya başka adrese yönlendirilir ve çerez verilir
         _a.MapGet("/yayin/latest/download/pc.json", (HttpContext c) => { c.Response.Cookies.Append("izleme", "1", new CookieOptions { Path = "/" }); return Pc is null ? Results.StatusCode(YayinKodu) : Results.Redirect("/yayin/depo/pc.json"); });
@@ -111,6 +112,29 @@ public class YedekTestleri(TestDb db) : IAsyncLifetime
         await YenidenAcilis(); Assert.Equal("yeni", J.S(Depo.Ana.Nesne("masa")["note"]));
         // Bozuk bekleyen dosya açılışı durdurmaz, ayarı değiştirmez
         File.WriteAllText(Path.Combine(db.Klasor, "geri-yukle.json"), "{bozuk"); Assert.Contains("tamamlanmadı", (string?)(await YenidenAcilis())["sonHata"]); Assert.Equal("yeni", J.S(Depo.Ana.Nesne("masa")["note"]));
+    }
+
+    // ---- Bağlantı durumu
+    [Fact]
+    public async Task Baglanti_durumu_girissiz_cikmaz_yalniz_uc_alan_degisince_gider()
+    {
+        BaglantiDurumu.Sifirla(); System.Net.IPAddress A(string x) => System.Net.IPAddress.Parse(x); BaglantiDurumu.Goruldu(A("100.100.1.2"), null);
+        Assert.False(await BaglantiDurumu.AdimAsync()); Assert.Empty(s.Istekler);
+        await Baglan(); Assert.True(await BaglantiDurumu.AdimAsync()); Assert.False(await BaglantiDurumu.AdimAsync()); var g = Assert.Single(s.Baglantilar);
+        Assert.Equal(["bilgisayar", "cihaz", "hazir"], g.Select(x => x.Key).Order()); Assert.Equal(Environment.MachineName, (string?)g["bilgisayar"]); Assert.Equal(1, (int)g["cihaz"]!); Assert.Equal(Uclar.Adresler().Any(Uclar.TailscaleMi), (bool)g["hazir"]!);
+        // Aynı cihaz, bu bilgisayarın kendisi ve kendi ağ adresi sayıyı değiştirmez; ikinci cihaz değiştirir
+        foreach (var (ip, burasi) in new[] { ("100.100.1.2", "0.0.0.0"), ("127.0.0.1", "127.0.0.1"), ("::1", "::1"), ("192.168.1.5", "::ffff:192.168.1.5") }) BaglantiDurumu.Goruldu(A(ip), A(burasi));
+        await Al("/api/status"); Assert.False(await BaglantiDurumu.AdimAsync()); BaglantiDurumu.Goruldu(A("192.168.1.6"), A("192.168.1.5"));
+        Assert.True(await BaglantiDurumu.AdimAsync()); Assert.Equal(2, (int)s.Baglantilar[1]["cihaz"]!);
+        await Gonder("/api/yedek/cik", new { }); BaglantiDurumu.Goruldu(A("192.168.1.7"), null); Assert.False(await BaglantiDurumu.AdimAsync()); Assert.Equal(2, s.Baglantilar.Count);
+    }
+
+    [Fact]
+    public async Task Baglanti_durumu_eski_sunucuda_susar_bitmis_oturumda_durur()
+    {
+        BaglantiDurumu.Sifirla(); await Baglan(); s.BaglantiKodu = 404; Assert.True(await BaglantiDurumu.AdimAsync());
+        BaglantiDurumu.Goruldu(System.Net.IPAddress.Parse("192.168.1.6"), null); Assert.False(await BaglantiDurumu.AdimAsync()); Assert.Single(s.Baglantilar); Assert.True((bool)(await Al("/api/yedek"))["bagli"]!);
+        BaglantiDurumu.Sifirla(); s.OturumBitti = true; Assert.True(await BaglantiDurumu.AdimAsync()); Assert.False(SunucuBaglantisi.OturumVar); Assert.False(await BaglantiDurumu.AdimAsync());
     }
 
     [Theory, InlineData("bozuk"), InlineData("""{"tur":"baska","duzen":1,"belgeler":{}}"""), InlineData("""{"tur":"tabletdeck-yedek","duzen":2,"belgeler":{}}"""), InlineData("""{"tur":"tabletdeck-yedek","duzen":1,"belgeler":{"yabanci":{}}}"""), InlineData("""{"tur":"tabletdeck-yedek","duzen":1,"belgeler":{"masa":[]}}""")]

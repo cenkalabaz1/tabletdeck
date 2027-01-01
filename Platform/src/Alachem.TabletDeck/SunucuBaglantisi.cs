@@ -33,9 +33,12 @@ public static partial class SunucuBaglantisi
     // ---- Ayar ve oturum
     public static JsonObject Ayar() { lock (Kilit) return Veri.OkuNesne(AyarDosyasi); }
     public static void AyarYaz(Action<JsonObject> degistir) { lock (Kilit) { var a = Veri.OkuNesne(AyarDosyasi); degistir(a); Veri.Yaz(AyarDosyasi, a, true, kalici: true); } }
+    /// <summary>Kendi sunucumuz, adres kutusunda dolu gelir: bağlı Tailscale ağındaki "tabletdeck" servisi. Ağın adı koda yazılmaz, Tailscale kartından okunur; başka kartın söylediği ada güvenilmez.</summary>
+    public static string? Sunucumuz() => Sunucumuz(System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().Where(k => k.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up).Select(k => (k.Description, k.GetIPProperties().DnsSuffix)));
+    internal static string? Sunucumuz(IEnumerable<(string Kart, string Ek)> kartlar) => kartlar.FirstOrDefault(k => k.Kart.StartsWith("Tailscale", StringComparison.OrdinalIgnoreCase) && k.Ek.EndsWith(".ts.net", StringComparison.OrdinalIgnoreCase)).Ek is { } e ? AdresCoz("https://tabletdeck." + e) : null;
     public static string? Adres => AdresCoz(J.S(Ayar()["adres"]));
 
-    static string? Oturum()
+    internal static string? Oturum()
     {
         try
         {
@@ -100,6 +103,16 @@ public static partial class SunucuBaglantisi
             if (y.StatusCode == HttpStatusCode.Unauthorized) { OturumSil(); throw new DeckHatasi("Sunucudaki oturumun bitti. Yeniden giriş yap."); }
             return y.IsSuccessStatusCode ? v : throw new DeckHatasi(J.S(v["error"]) ?? $"Sunucu işlemi yapmadı ({(int)y.StatusCode}).");
         }
+    }
+
+    /// <summary>Oturumlu, yanıtı okunmayan bildirim. Döner: HTTP kodu, giriş yoksa 0. Ulaşılamazsa hata atar; kullanıcıya gösterilmez.</summary>
+    internal static async Task<int> BildirAsync(string yol, JsonObject govde)
+    {
+        var adres = Adres; var o = Oturum(); if (adres is null || o is null) return 0;
+        using var sure = new CancellationTokenSource(TimeSpan.FromSeconds(45)); using var istek = Istek(HttpMethod.Post, adres, yol, govde, o);
+        using var y = await Http.SendAsync(istek, HttpCompletionOption.ResponseHeadersRead, sure.Token);
+        if (y.StatusCode == HttpStatusCode.Unauthorized && Oturum() == o) OturumSil();   // bu sırada yeniden giriş yapıldıysa yenisine dokunulmaz
+        return (int)y.StatusCode;
     }
 
     public static async Task GirisAsync(string? adresYazisi, string? kullanici, string? parola, string? yerelHesap)

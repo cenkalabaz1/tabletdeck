@@ -95,6 +95,8 @@ public class BirimTestleri
     {
         Assert.True(Guncelleme.Yeni("1.0.2", "1.0.1")); Assert.True(Guncelleme.Yeni("1.0.10", "1.0.9")); Assert.False(Guncelleme.Yeni("1.0.1", "1.0.1")); Assert.False(Guncelleme.Yeni("1.0.0", "1.0.1"));
         Assert.Equal(Uclar.Surum, typeof(Uclar).Assembly.GetName().Version!.ToString(3));
+        Assert.Equal("https://tabletdeck.ag1.ts.net", SunucuBaglantisi.Sunucumuz([("Intel Wi-Fi", "kotu.ts.net"), ("Tailscale Tunnel", "Ag1.ts.net")])); Assert.Null(SunucuBaglantisi.Sunucumuz([("Intel Wi-Fi", "kotu.ts.net"), ("Tailscale Tunnel", "")]));
+        Assert.True(Uclar.TailscaleMi("100.64.0.1") && Uclar.TailscaleMi("100.127.1.1")); Assert.False(Uclar.TailscaleMi("100.128.0.1") || Uclar.TailscaleMi("192.168.1.5") || Uclar.TailscaleMi("10.0.0.2"));
         Assert.Equal("https://pi.agim.ts.net:49754", SunucuBaglantisi.AdresCoz(" PI.agim.ts.net:49754/ ")); Assert.Equal(SunucuBaglantisi.Yerel, SunucuBaglantisi.AdresCoz("http://localhost:49754"));
         foreach (var k in new[] { null, "", "http://pi.agim.ts.net", "http://192.168.1.5:49754", "https://kotu.example", "https://pi.agim.ts.net.kotu.example", "https://a@pi.agim.ts.net", "https://pi.agim.ts.net/x", "https://pi.agim.ts.net:99999" }) Assert.Null(SunucuBaglantisi.AdresCoz(k));
     }

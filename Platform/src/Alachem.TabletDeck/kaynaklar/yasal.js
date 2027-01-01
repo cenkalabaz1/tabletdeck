@@ -4,7 +4,7 @@
    SURUM değişirse yeni kayıtlar yeni sürümü onaylar (sunucudaki Uclar.YasalSurum ile aynı olmalı). */
 (() => {
   'use strict';
-  const SURUM = '2026-12-06';
+  const SURUM = '2027-01-01';
   const SIRKET = {
     unvan: 'ALACHEM Biyoteknoloji ve Endüstriyel Limited Şirketi',
     kisa: 'ALACHEM Biyoteknoloji ve Endüstriyel Ltd. Şti.',
@@ -71,13 +71,14 @@
         '<b>Bilgisayarda okunan yerel bilgiler:</b> çalan medya (ör. şarkı adı), Bluetooth cihaz adları (cihaz kimliği özetlenerek), oyun kütüphaneleri, donanım sensörleri, uygulama başına ağ trafiği ve bağlanılan site adları (ALACHEM ağ izleyicisi kurulduysa; yalnız bu bilgisayarda saklanır), dosya tarama sonuçları.',
         '<b>Destek verisi:</b> hata bildiriminde yazdıklarınız, hesap adınız ve bağlanan cihazın IP adresi.',
       ],
-      yerel: 'Hesap kullanmak isteğe bağlıdır. Yerel bilgiler yalnız bilgisayarınızda (%LOCALAPPDATA%\\Alachem\\Deck\\Veriler) işlenir ve tutulur, dışarı gönderilmez; tablet bağlantısı yalnız yerel ağda ve eşleştirme anahtarıyla kurulur.',
+      yerel: 'Hesap kullanmak isteğe bağlıdır. Yerel bilgiler yalnız bilgisayarınızda (%LOCALAPPDATA%\\Alachem\\Deck\\Veriler) işlenir ve tutulur, dışarı gönderilmez; tek istisna, sunucuya giriş yaptıysanız bildirilen bağlantı durumudur (aşağıda). Tablet bağlantısı eşleştirme anahtarıyla, yerel ağınızda ya da kendi Tailscale hesabınızın özel ağında doğrudan bilgisayarınıza kurulur; sunucumuzdan geçmez.',
       amaclar: ['kontrol paneli, uzaktan kumanda ve oyuncu araçlarının sunulması', 'ayarlarınızın ve panel verinizin saklanması', 'giriş yaptıysanız kişiselleştirmenizin hesabınıza kaydedilmesi ve PC panelinde ya da tablette geri getirilmesi', 'hata bildirimlerinin değerlendirilmesi'],
       envanter: [
         ['Panel belgeleri (ayarlar, notlar, görevler vb.)', 'Yalnız bilgisayarınız (Veriler\\belgeler.json)', 'Siz silene kadar.'],
         ['Hesaptaki kişiselleştirme (yalnız giriş yaptıysanız)', 'Yalnız bilgisayarınız (Veriler\\hesap-verisi.json); sunucuya yedeklemeyi açtıysanız kendi sunucunuz', 'Her değişiklikte üzerine yazılır; siz silene veya hesabınızı kapatana kadar.'],
         ['Güncelleme paketleri (yalnız siz indirirseniz)', 'Yalnız bilgisayarınız (Veriler\\updates)', 'Kişisel veri içermez; yeni paket eskisinin yerine geçer.'],
         ['Yerel bilgi dosyaları (tarama, sensör, trafik, oyun durumu, eşleştirme anahtarı)', 'Yalnız bilgisayarınız', 'Uygulama kaldırılana veya siz silene kadar; çoğu sürekli güncellenir.'],
+        ['Bağlantı durumu (yalnız sunucuya giriş yaptıysanız)', 'TabletDeck sunucusu', 'Beş dakikada bir üzerine yazılır; hesap kapanınca silinir.'],
         ['Hata bildirimi', 'Masaüstündeki rapor dosyası ve denetim kaydı', 'Siz silene kadar; denetim kaydı zamanaşımı süreleri boyunca.'],
       ],
       depolama: [
@@ -87,6 +88,8 @@
       ],
       ucuncu: [
         ['Kendi TabletDeck sunucunuz (isteğe bağlı)', 'Sunucuya yedeklemeyi siz açarsanız', 'Düzen, düğme, profil ve ayarlarınızın yedeği; parola, oturum ve eşleştirme anahtarı gönderilmez', 'Sunucunuzun bulunduğu yer'],
+        ['TabletDeck sunucusu, bağlantı durumu', 'Sunucuya giriş yaptıysanız, değişince ve 5 dakikada bir', 'Bilgisayar adı, uzaktan bağlantının hazır olup olmadığı, bağlı cihaz sayısı; sunucu yöneticisi görür. İçerik, cihaz adı ve cihazların IP adresi gönderilmez', 'Sunucunun bulunduğu yer'],
+        ['Tailscale', 'Uzaktan bağlantı için kendiniz kurup kendi hesabınızla girerseniz', 'Tailscale’in kendi koşulları geçerlidir; TabletDeck ona veri göndermez', 'Yurt dışı'],
         ['GitHub', 'Yeni sürüm denetimi ve indirme (açılışta ve 6 saatte bir)', 'Bağlantı gereği IP adresi; hesap, anahtar ve panel verisi gönderilmez', 'Yurt dışı'],
         ['GitHub bildirim sayfası (herkese açık)', 'Yalnız “Geliştiriciye haber ver” ile taslağı açıp gönderirseniz', 'Yazdığınız başlık ve açıklama, uygulama sürümü; e-postanız ve rapor dosyası taslağa konmaz', 'Yurt dışı'],
         ['Microsoft winget kataloğu', 'Yüklü program güncellemeleri denetlenirken', 'Bilgisayardaki winget aracının standart sorgusu; hesap bilgisi yok', 'Yurt dışı'],
