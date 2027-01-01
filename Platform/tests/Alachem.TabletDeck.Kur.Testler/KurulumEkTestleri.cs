@@ -37,6 +37,17 @@ public sealed class KurulumEkTestleri : IDisposable
     }
 
     [Fact]
+    public void Secilen_klasor_kurali_ve_guncellemenin_yeri_bulmasi()
+    {
+        var dolu = Path.Combine(kok, "dolu", "TabletDeck"); Directory.CreateDirectory(dolu); File.WriteAllText(Path.Combine(dolu, "benim.txt"), "x");
+        Assert.Contains("başka dosyalar", Assert.Throws<KurHatasi>(() => KlasorKurali.Uygula(Path.Combine(kok, "dolu"), "TabletDeck", Yerler.ExeAdi)).Message); Assert.Throws<KurHatasi>(() => KlasorKurali.Uygula(@"\\sunucu\pay", "TabletDeck", Yerler.ExeAdi));
+        Assert.Equal(@"C:\TabletDeck", KlasorKurali.Uygula(@"C:\TabletDeck\", "TabletDeck", Yerler.ExeAdi));
+        var ilk = y.Program; y.Program = KlasorKurali.Uygula(Path.Combine(kok, "yeni yer"), "TabletDeck", Yerler.ExeAdi); Assert.Equal(Path.Combine(kok, "yeni yer", "TabletDeck"), y.Program);
+        K("1.0.1").Kur(false, false, false); Yerler Oku() => Yerler.Kayitli(new Yerler { Program = ilk, Kayit = y.Kayit }); Assert.Equal(y.Program, Oku().Program);
+        K("1.0.1").Kaldir(); Assert.False(Directory.Exists(y.Program)); Assert.Equal(ilk, Oku().Program);
+    }
+
+    [Fact]
     public void Coken_yeni_surum_kuruldu_sayilmaz_eskisi_yeniden_acilir()
     {
         K("1.0.1").Kur(false, false, false); acilan.Clear(); kapat = 10; acilir = false;

@@ -32,7 +32,7 @@ namespace TabletDeckKur
                     if (!ilk && !a.Contains("--gecici")) throw new KurHatasi("TabletDeck kurulumu zaten açık.");
                     var y = Yerler.Bul(); if (a.Contains("--kaldir")) return Kaldir(y, a, sessiz);
                     using (var z = Zip()) if (z == null) throw new KurHatasi("Bu dosya yalnız kaldırmak içindir.");
-                    if (!sessiz && !guncelle) { using (var p = new KurPenceresi(y, Surum, Zip)) { Application.Run(p); return p.Sonuc; } }
+                    if (!sessiz && !guncelle) return Sor(y);
                     var k = new Kurucu(y, Surum, Zip, s => { }); Exception hata = null;
                     if (sessiz) k.Kur(!a.Contains("--masaustu-yok"), guncelle, a.Contains("--background"));
                     else using (var p = new BeklePenceresi(durum => { try { new Kurucu(y, Surum, Zip, durum).Kur(false, true, a.Contains("--background")); } catch (Exception e) { hata = e; } })) Application.Run(p);
@@ -46,6 +46,14 @@ namespace TabletDeckKur
                     return 1;
                 }
             }
+        }
+
+        static int Sor(Yerler y)
+        {
+            var kurulu = new Kurucu(y, Surum, Zip, s => { }).KuruluSurum?.ToString();
+            using (var p = new Sihirbaz(Surum.ToString(), kurulu, y.Program, 400, kurulu == null || File.Exists(Path.Combine(y.Masaustu, Yerler.KisayolAdi)), false,
+                k => y.Program = KlasorKurali.Uygula(k, "TabletDeck", Yerler.ExeAdi), (masaustu, durum) => new Kurucu(y, Surum, Zip, durum).Kur(masaustu, kurulu != null, false)))
+            { Application.Run(p); return p.Kuruldu ? 0 : 1; }
         }
 
         static int Kaldir(Yerler y, string[] a, bool sessiz)
@@ -86,38 +94,6 @@ namespace TabletDeckKur
             var l = new Label { Left = 20, Top = 16, Width = 340, Height = 24, Text = "Hazırlanıyor…" }; var c = new ProgressBar { Left = 20, Top = 48, Width = 340, Height = 16, Style = ProgressBarStyle.Marquee }; Controls.Add(l); Controls.Add(c);
             var bitti = false; FormClosing += (o, e) => e.Cancel = !bitti;   // Alt+F4 kurulumu yarıda bırakmasın
             Shown += (o, e) => new Thread(() => { is_(s => BeginInvoke((Action)(() => l.Text = s))); BeginInvoke((Action)(() => { bitti = true; Close(); })); }) { IsBackground = true }.Start();
-        }
-    }
-
-    sealed class KurPenceresi : Form
-    {
-        public int Sonuc = 1;
-        public KurPenceresi(Yerler y, Version surum, Func<Stream> zip)
-        {
-            var kurulu = new Kurucu(y, surum, zip, s => { }).KuruluSurum;
-            Text = "TabletDeck " + surum; ClientSize = new Size(520, 340); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; Font = new Font("Segoe UI", 9.5f); Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            var b = new Label { Left = 24, Top = 20, Width = 470, Height = 32, Font = new Font("Segoe UI Semibold", 14f), Text = kurulu == null ? "TabletDeck kurulacak" : "TabletDeck güncellenecek" };
-            var m = new TextBox { Left = 24, Top = 60, Width = 472, Height = 180, Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.None, BackColor = BackColor, TabStop = false,
-                Text = (kurulu == null ? "Yönetici izni gerekmez." : "Kurulu sürüm " + kurulu + ", yeni sürüm " + surum + ".") + " Açık TabletDeck kapatılır, kurulum bitince yeniden açılır.\r\n\r\nAyarların ve iPad eşleştirmen yerinde kalır. iPad yine bu bilgisayara bağlanır.\r\n\r\nAyarlar bu bilgisayarda durur; başka program ya da sunucu gerekmez.\r\n\r\nKurulacağı yer: " + y.Program };
-            var k = new CheckBox { Left = 24, Top = 250, Width = 300, Text = "Masaüstüne kısayol koy", Checked = kurulu == null || File.Exists(Path.Combine(y.Masaustu, Yerler.KisayolAdi)) };
-            var c = new ProgressBar { Left = 24, Top = 292, Width = 340, Height = 16, Style = ProgressBarStyle.Marquee, Visible = false }; var d = new Button { Left = 396, Top = 284, Width = 100, Height = 32, Text = "Kur" }; AcceptButton = d;
-            Controls.AddRange(new Control[] { b, m, k, c, d }); var bitti = false; var suruyor = false; FormClosing += (o, e) => e.Cancel = suruyor;
-            d.Click += (o, e) =>
-            {
-                if (bitti) { Close(); return; }
-                d.Enabled = k.Enabled = false; c.Visible = true; suruyor = true; var kisayol = k.Checked;
-                new Thread(() =>
-                {
-                    string baslik, ileti; var oldu = false;
-                    try
-                    {
-                        new Kurucu(y, surum, zip, s => BeginInvoke((Action)(() => m.Text = s))).Kur(kisayol, kurulu != null, false); Sonuc = 0; oldu = true;
-                        baslik = "TabletDeck hazır"; ileti = "TabletDeck açıldı. iPad'i ilk kez bağlayacaksan paneldeki \"iPad eşleştir\" düğmesini kullan.";
-                    }
-                    catch (Exception x) { baslik = "Kurulamadı"; ileti = x.Message; }
-                    BeginInvoke((Action)(() => { suruyor = false; c.Visible = false; k.Visible = false; b.Text = baslik; m.Text = ileti; bitti = oldu; d.Text = oldu ? "Kapat" : "Yeniden dene"; d.Enabled = true; }));
-                }) { IsBackground = true }.Start();
-            };
         }
     }
 }

@@ -5,9 +5,10 @@
     <Nullable>enable</Nullable>
     <NoWarn>$(NoWarn);CA1416;CS8600;CS8602;CS8603;CS8604</NoWarn>
     <IsPackable>false</IsPackable>
+    <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\..\src\Alachem.TabletDeck.Kur\Yerler.cs;..\..\src\Alachem.TabletDeck.Kur\Kisayol.cs;..\..\src\Alachem.TabletDeck.Kur\Kurucu.cs" LinkBase="Kur" />
+    <Compile Include="..\..\src\Alachem.TabletDeck.Kur\Yerler.cs;..\..\src\Alachem.TabletDeck.Kur\Kisayol.cs;..\..\src\Alachem.TabletDeck.Kur\Kurucu.cs;..\..\src\Alachem.TabletDeck.Kur\Sihirbaz.cs" LinkBase="Kur" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />

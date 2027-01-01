@@ -27,6 +27,7 @@
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
+    <EmbeddedResource Include="TabletDeck.ico" LogicalName="simge.ico" />
     <EmbeddedResource Include="$(Uygulama)" LogicalName="uygulama.zip" Condition="'$(Uygulama)' != ''" />
   </ItemGroup>
 </Project>
