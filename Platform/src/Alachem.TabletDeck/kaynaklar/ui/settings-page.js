@@ -3,7 +3,7 @@
 import{state,el,button,field,input,select,icon,api,widget,config,notify,safe,dialog,THEMES,$,$$}from'./core.js';
 import{views}from'./dialogs.js';
 import{renderers}from'./renderers.js';
-import{isRunning,onPc}from'./core.js';
+import{isRunning}from'./core.js';
 
 const SECTIONS=[
   ['gorunum','Görünüm','sun','Tema, renk ve pano düzeni'],
@@ -265,11 +265,11 @@ export function updatePill(a){
   if(!a)return;const key=JSON.stringify(a);if(key===pillKey)return;pillKey=key;
   const b=$('#surum-yeri'),run=a.state==='iniyor'||a.state==='kuruluyor',yeni=a.version||'';
   b.className='surum-yeri'+(run?' suruyor':yeni?' yeni':'');
-  b.children[1].textContent=yeni?`Yeni sürüm ${yeni}`:`Sürüm ${a.current}`;
-  b.children[2].textContent=a.state==='iniyor'?`iniyor %${a.percent}`:a.state==='kuruluyor'?'kuruluyor':a.state==='hata'?'kurulamadı':yeni?(onPc?'· indir ve kur':'· bilgisayardan kurulur'):a.checked?'güncel':'kurulu';
-  b.title=`${b.children[1].textContent} ${b.children[2].textContent}`;b.setAttribute('aria-label','Güncelleme: '+b.title);
+  b.children[1].textContent=yeni?'Güncelleme':a.checked?'Güncel':`Sürüm ${a.current}`;
+  b.children[2].textContent=a.state==='iniyor'?`iniyor %${a.percent}`:a.state==='kuruluyor'?'kuruluyor':a.state==='hata'?'kurulamadı':'';b.children[2].hidden=!b.children[2].textContent;
+  b.title=yeni?`Yeni sürüm ${yeni}`:`Sürüm ${a.current}`;b.setAttribute('aria-label',`${b.children[1].textContent}. ${b.title}`);
   for(const x of $$('.deck-update,.dock-update')){x.classList.toggle('has-update',!!yeni);x.querySelector('.deck-badge').hidden=!yeni;}
-  $('#deck-version').textContent=b.children[1].textContent;
+  $('#deck-version').textContent=b.title;
 }
 async function updateBadge(first){
   const b=$('.deck-update');

@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Uclar.Surum ile aynı olmalı (test denetler). -->
-    <Version>1.0.5</Version>
+    <Version>1.0.6</Version>
     <Product>TabletDeck</Product>
     <Company>Alachem</Company>
     <Authors>Alachem</Authors>
