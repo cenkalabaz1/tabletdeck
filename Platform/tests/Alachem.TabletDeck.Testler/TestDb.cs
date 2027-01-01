@@ -9,6 +9,9 @@ public sealed class TestDb : IAsyncLifetime
     public const string Anahtar = "test-eslestirme-anahtari";
     /// <summary>Kimsenin dinlemediği adres: güncelleme kaynağı kapalı.</summary>
     public static readonly Uri Yok = new("http://127.0.0.1:9/");
+    /// <summary>Veri.Klasor ilk dokunuşta hesaplanır: hiçbir test, veritabanı kurulmadan önce bile kullanıcının gerçek klasörünü görmez.</summary>
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void Yalit() { var k = Path.Combine(Path.GetTempPath(), "td-test-" + Environment.ProcessId); Directory.CreateDirectory(k); Environment.SetEnvironmentVariable("TABLETDECK_DATA", k); AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { Directory.Delete(k, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }; }
     public string Ad { get; private set; } = "";
     public string Klasor { get; } = Path.Combine(Path.GetTempPath(), "td-test-" + Guid.NewGuid().ToString("N")[..8]);
 

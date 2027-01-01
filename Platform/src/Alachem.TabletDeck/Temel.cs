@@ -118,7 +118,7 @@ public static class Veri
             // Yardımcı süreç ya da virüs tarayıcı hedefi o an okuyor olabilir: kısa süre yeniden denenir
             for (var i = 0; ; i++)
                 try { File.Move(gecici, hedef, true); return; }
-                catch (Exception e) when (i < 10 && e is IOException or UnauthorizedAccessException) { Thread.Sleep(20); }
+                catch (Exception e) when (i < 100 && e is IOException or UnauthorizedAccessException) { Thread.Sleep(20); }
         }
     }
 
@@ -131,7 +131,7 @@ public static class Veri
             using (var f = File.Create(gecici)) { f.Write(Encoding.UTF8.GetBytes(deger.ToJsonString(J.Yaz))); f.Flush(true); }
             for (var i = 0; ; i++)
                 try { if (File.Exists(hedef)) File.Replace(gecici, hedef, hedef + ".onceki", true); else File.Move(gecici, hedef); return; }
-                catch (Exception e) when (i < 10 && e is IOException or UnauthorizedAccessException) { Thread.Sleep(20); }
+                catch (Exception e) when (i < 100 && e is IOException or UnauthorizedAccessException) { Thread.Sleep(20); }
         }
     }
     /// <summary>Asıl dosya bozuksa son sağlam kopya; bozuk olan .bozuk adıyla saklanır. İkisi de yoksa null.</summary>
@@ -144,7 +144,7 @@ public static class Veri
                 for (var i = 0; ; i++)
                     try { return File.Exists(yol) ? JsonNode.Parse(File.ReadAllText(yol, Encoding.UTF8)) as JsonObject : null; }
                     catch (JsonException) { return null; }
-                    catch (Exception e) when (i < 10 && e is IOException or UnauthorizedAccessException) { Thread.Sleep(20); }
+                    catch (Exception e) when (i < 100 && e is IOException or UnauthorizedAccessException) { Thread.Sleep(20); }
             }
             if (Coz(Yol(ad)) is { } o) return o;
             if (File.Exists(Yol(ad))) File.Move(Yol(ad), Yol(ad) + ".bozuk", true);

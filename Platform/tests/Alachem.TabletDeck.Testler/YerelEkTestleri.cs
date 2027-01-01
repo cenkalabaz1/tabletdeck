@@ -55,7 +55,7 @@ public sealed class YerelEkTestleri : IDisposable
         async Task<JsonNode> Oku(HttpClient c, string yol, object? g = null) { var r = g is null ? await c.GetAsync(yol) : await c.PostAsJsonAsync(yol, g); var m = await r.Content.ReadAsStringAsync(); Assert.True(r.IsSuccessStatusCode, yol + " " + m); return JsonNode.Parse(m)!; }
         for (var acilis = 0; acilis < 2; acilis++)
         {
-            await using var f = new WebApplicationFactory<Program>(); var c = f.CreateClient(new() { BaseAddress = new Uri("http://localhost") }); c.DefaultRequestHeaders.Add("X-Deck-Token", "anahtar");
+            TestDb.KopyaKapansin(); await using var f = new WebApplicationFactory<Program>(); var c = f.CreateClient(new() { BaseAddress = new Uri("http://localhost") }); c.DefaultRequestHeaders.Add("X-Deck-Token", "anahtar");
             var h = await Oku(c, "/api/hesap/durum"); Assert.Null(h["me"]); Assert.False((bool)h["accounts"]!); foreach (var y in new[] { "/api/status", "/api/library", "/api/yedek" }) await Oku(c, y);
             if (acilis == 0) { Assert.False(J.Dogru((await Oku(c, "/api/library"))["config"]!["onboardingComplete"])); await Oku(c, "/api/widgets", new { action = "note", text = "kalıcı" }); await Oku(c, "/api/config", new { modules = new { mixer = true } }); }
             else { Assert.Equal("kalıcı", J.S((await Oku(c, "/api/widgets"))["note"])); Assert.True(J.Dogru((await Oku(c, "/api/library"))["config"]!["modules"]!["mixer"])); }
@@ -77,7 +77,7 @@ public sealed class YerelEkTestleri : IDisposable
     {
         foreach (var (ad, v) in new[] { ("TABLETDECK_NO_BROWSER", "1"), ("TABLETDECK_ISCISIZ", "1"), ("TABLETDECK_SKIP_AUTOSTART", "1"), ("TABLETDECK_RAPOR_KLASORU", klasor), ("TABLETDECK_TASLAK_AC", "0") }) { eski.TryAdd(ad, Environment.GetEnvironmentVariable(ad)); Environment.SetEnvironmentVariable(ad, v); }
         await File.WriteAllTextAsync(Veri.Yol("pairing.key"), "anahtar");
-        await using var f = new WebApplicationFactory<Program>(); var c = f.CreateClient(new() { BaseAddress = new Uri("http://localhost") }); c.DefaultRequestHeaders.Add("X-Deck-Token", "anahtar"); c.DefaultRequestHeaders.Add("Cookie", DeckKimlik.Cerez + "=eski-oturum");
+        TestDb.KopyaKapansin(); await using var f = new WebApplicationFactory<Program>(); var c = f.CreateClient(new() { BaseAddress = new Uri("http://localhost") }); c.DefaultRequestHeaders.Add("X-Deck-Token", "anahtar"); c.DefaultRequestHeaders.Add("Cookie", DeckKimlik.Cerez + "=eski-oturum");
         async Task<(int, JsonNode)> Gonder(string yol, object g) { var r = await c.PostAsJsonAsync(yol, g); return ((int)r.StatusCode, JsonNode.Parse(await r.Content.ReadAsStringAsync())!); }
         var s = JsonNode.Parse(await c.GetStringAsync("/api/status"))!; Assert.False((bool)s["server"]!["connected"]!);
         var (kod, rapor) = await Gonder("/api/destek/bildir", new { category = "Öneri", title = "Veritabanı yok" }); Assert.Equal(200, kod); Assert.Contains("Veritabanı yok", await File.ReadAllTextAsync(Path.Combine(klasor, J.S(rapor["file"])!)));
