@@ -87,6 +87,8 @@ public static partial class SunucuBaglantisi
         try
         {
             var y = await Http.SendAsync(istek, HttpCompletionOption.ResponseHeadersRead, sure.Token);
+            // Önceki sunucu sürümünde bu uçlar yoktur
+            if (y.StatusCode == HttpStatusCode.NotFound && istek.RequestUri!.AbsolutePath.StartsWith("/api/sifre/", StringComparison.Ordinal)) { y.Dispose(); throw new DeckHatasi("Sunucunun güncellenmesi gerekiyor."); }
             var metin = await y.Content.ReadAsStringAsync(sure.Token); JsonObject? v = null; try { v = JsonNode.Parse(metin) as JsonObject; } catch (JsonException) { }
             return v is null ? throw new DeckHatasi($"Bu adresteki TabletDeck sunucusu yanıt vermiyor ({(int)y.StatusCode}).") : (y, v);
         }
@@ -132,6 +134,21 @@ public static partial class SunucuBaglantisi
             bagli = true;
             File.WriteAllBytes(Veri.Yol(OturumDosyasi), ProtectedData.Protect(Encoding.UTF8.GetBytes(adres + "\n" + o), Baglam, DataProtectionScope.CurrentUser));
         }
+    }
+
+    // ---- Şifremi unuttum: oturumsuz; kod ve şifre yazılmaz, saklanmaz
+    public static Task SifreUnuttumAsync(string? adres, string? kullanici) => SifreAsync(adres, kullanici, "unuttum", []);
+    public static Task SifreYenileAsync(string? adres, string? kullanici, string? kod, string? sifre)
+    {
+        if (string.IsNullOrWhiteSpace(kod) || string.IsNullOrEmpty(sifre)) throw new DeckHatasi("Kod ve yeni şifre gerekli.");
+        return SifreAsync(adres, kullanici, "yenile", new JsonObject { ["code"] = kod.Trim(), ["password"] = sifre });
+    }
+    static async Task SifreAsync(string? adresYazisi, string? kullanici, string uc, JsonObject govde)
+    {
+        var adres = AdresCoz(adresYazisi) ?? throw new DeckHatasi(Kural);
+        if (string.IsNullOrWhiteSpace(kullanici)) throw new DeckHatasi("Kullanıcı adı gerekli.");
+        govde["username"] = kullanici.Trim(); var (y, v) = await YollaAsync(Istek(HttpMethod.Post, adres, "/api/sifre/" + uc, govde));
+        using (y) if (!y.IsSuccessStatusCode) throw new DeckHatasi(J.S(v["error"]) ?? $"Sunucu işlemi yapmadı ({(int)y.StatusCode}).");
     }
 
     /// <summary>Oturumu sunucuda da kapatmayı dener; sunucu kapalıysa buradaki yine silinir.</summary>

@@ -17,7 +17,7 @@ namespace Alachem.TabletDeck.Testler;
 /// <summary>TabletDeck sunucusunun (giriş, yedek uçları) ve GitHub yayınının (/yayin) yerine geçer. Kapıyı işletim sistemi seçer.</summary>
 sealed class SahteSunucu : IAsyncDisposable
 {
-    readonly WebApplication _a; public string Adres = ""; public readonly List<string> Istekler = []; public readonly List<JsonObject> Yedekler = []; public JsonObject? Pc; public byte[] Paket = []; public int YayinKodu = 404; public readonly List<string> YayinBasliklari = []; public bool OturumBitti, Bozuk; public readonly List<JsonObject> Baglantilar = []; public int BaglantiKodu = 200;
+    readonly WebApplication _a; public string Adres = ""; public readonly List<string> Istekler = []; public readonly List<JsonObject> Yedekler = []; public JsonObject? Pc; public byte[] Paket = []; public int YayinKodu = 404; public readonly List<string> YayinBasliklari = []; public bool OturumBitti, Bozuk; public readonly List<JsonObject> Baglantilar = []; public int BaglantiKodu = 200; public readonly List<JsonObject> Sifreler = []; public bool EskiSunucu;
     public SahteSunucu()
     {
         var b = WebApplication.CreateSlimBuilder(); b.WebHost.UseUrls("http://127.0.0.1:0"); _a = b.Build();
@@ -33,6 +33,11 @@ sealed class SahteSunucu : IAsyncDisposable
         {
             var g = (JsonObject)(await JsonNode.ParseAsync(c.Request.Body))!; if ((string?)g["password"] != "dogru-parola" || (bool?)g["remember"] != true) return Results.Json(new { error = "Kullanıcı adı ya da parola yanlış." }, statusCode: 400);
             c.Response.Cookies.Append("tabletdeck_sunucu", "oturum-1", new CookieOptions { HttpOnly = true }); return Results.Json(new { ok = true });
+        });
+        _a.MapPost("/api/sifre/{uc}", async (HttpContext c, string uc) =>
+        {
+            if (EskiSunucu) return Results.NotFound(); var g = (JsonObject)(await JsonNode.ParseAsync(c.Request.Body))!; Sifreler.Add(g);
+            return uc == "yenile" && (string?)g["code"] != "AB2C-D3EF" ? Results.Json(new { error = "Kod yanlış ya da süresi geçmiş." }, statusCode: 400) : Results.Json(new { ok = true });
         });
         _a.MapPost("/api/hesap/cikis", () => Results.Json(new { ok = true }));
         _a.MapGet("/api/yedek", () => Results.Json(new { yedekler = Yedekler.Select((y, i) => new { id = i + 1, sha256 = (string?)y["sha256"] }) }));
@@ -112,6 +117,18 @@ public class YedekTestleri(TestDb db) : IAsyncLifetime
         await YenidenAcilis(); Assert.Equal("yeni", J.S(Depo.Ana.Nesne("masa")["note"]));
         // Bozuk bekleyen dosya açılışı durdurmaz, ayarı değiştirmez
         File.WriteAllText(Path.Combine(db.Klasor, "geri-yukle.json"), "{bozuk"); Assert.Contains("tamamlanmadı", (string?)(await YenidenAcilis())["sonHata"]); Assert.Equal("yeni", J.S(Depo.Ana.Nesne("masa")["note"]));
+    }
+
+    [Fact]
+    public async Task Sifremi_unuttum_sunucuya_gider_oturum_acmaz_eski_sunucuda_soyler()
+    {
+        Task<JsonNode> Unuttum(int kod = 200) => Gonder("/api/yedek/sifre-unuttum", new { adres = s.Adres, username = " ayse " }, kod); Task<JsonNode> Yenile(string code, int kod = 200) => Gonder("/api/yedek/sifre-yenile", new { adres = s.Adres, username = "ayse", code, password = "Yepyeni-Soz-52!" }, kod);
+        foreach (var g in new object[] { new { adres = "http://192.168.1.4:49754", username = "ayse" }, new { adres = s.Adres, username = " " } }) await Gonder("/api/yedek/sifre-unuttum", g, 400); await Yenile("", 400); Assert.Empty(s.Istekler);
+        await Unuttum(); Assert.Equal("ayse", (string?)Assert.Single(s.Sifreler)["username"]); Assert.Equal("Kod yanlış ya da süresi geçmiş.", (string?)(await Yenile("ZZZZ-ZZZZ", 400))["error"]); await Yenile("AB2C-D3EF");
+        Assert.Equal("Yepyeni-Soz-52!", (string?)s.Sifreler[^1]["password"]); Assert.False(SunucuBaglantisi.OturumVar); Assert.False(File.Exists(Path.Combine(db.Klasor, "sunucu.json")));
+        foreach (var y in Directory.GetFiles(db.Klasor)) { var m = Encoding.UTF8.GetString(File.ReadAllBytes(y)); Assert.DoesNotContain("Yepyeni-Soz", m); Assert.DoesNotContain("AB2C-D3EF", m); }
+        s.EskiSunucu = true; foreach (var y in new[] { await Unuttum(400), await Yenile("AB2C-D3EF", 400) }) Assert.Equal("Sunucunun güncellenmesi gerekiyor.", (string?)y["error"]);
+        await Baglan(); await s.Kapat(); Assert.Contains("ulaşılamadı", (string?)(await Unuttum(400))["error"]);
     }
 
     // ---- Bağlantı durumu

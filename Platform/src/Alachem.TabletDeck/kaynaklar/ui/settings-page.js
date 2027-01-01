@@ -194,10 +194,29 @@ function yedek(){
   const n=el('div','','yedek');n.append(el('p','Yükleniyor…','hint'));
   const geri=async g=>{if(!confirm('Bugünkü düzen ve ayarların yedektekiyle değişecek. Önce bugünkü hâli bu bilgisayara yedeklenir, sonra TabletDeck yeniden açılır. Sürsün mü?'))return;await api('yedek/geri',{...g,confirm:true});n.replaceChildren(panel('Sunucu hesabı ve yedek','',el('p','Yedek geri yükleniyor. TabletDeck yeniden açılıyor…')));};
   const yereller=d=>{if(!d.yerel.length)return[];const l=el('div','','yedek-liste');for(const ad of d.yerel){const m=ad.match(/^yerel-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/),s=el('div','','yedek-satir'),t=el('span');t.append(el('b',`${m[3]}.${m[2]}.${m[1]} ${m[4]}:${m[5]}`),el('small','Geri yüklemeden önceki hâl'));s.append(t,row(click('Geri yükle',()=>geri({yerel:ad}))));l.append(s);}return[panel('Bu bilgisayardaki yedekler','Geri yüklemeden önce kendiliğinden alınır; son 10 tanesi durur.',l)];};
-  const bagla=d=>{
+  // Şifremi unuttum: istek yöneticiye gider, onun verdiği kodla yeni şifre konur. Adres giriş ekranında yazılandır.
+  const sifre=(d,kod)=>{
+    const kim=input(d.kullanici||'','text',''),mesaj=el('p'),f=el('form','','sifre-form');kim.autocomplete='username';kim.spellcheck=false;kim.maxLength=100;kim.required=true;mesaj.setAttribute('role','status');
+    const yaz=(t,hata)=>{mesaj.className=hata?'yedek-hata':'yedek-tamam';mesaj.textContent=t;},git=b=>()=>sifre({...d,kullanici:kim.value.trim()},b);
+    const gonder=button(kod?'Şifreyi değiştir':'İstek gönder','','','primary'),geriDon=click('Geri',()=>bagla({...d,kullanici:kim.value.trim()}));gonder.type='submit';geriDon.type='button';
+    const alan=(ad,tur,oto,uzun)=>{const g=input('',tur);g.autocomplete=oto;g.maxLength=uzun;g.required=true;g.spellcheck=false;return[field(ad,g),g];};
+    const[kodAlani,kodu]=alan('Kod','text','one-time-code',20),[yeniAlani,yeni]=alan('Yeni şifre','password','new-password',256),[tekrarAlani,tekrar]=alan('Yeni şifre (tekrar)','password','new-password',256);
+    kodu.placeholder='XXXX-XXXX';kodu.className='kod';yeni.placeholder='En az 12 karakter';
+    f.onsubmit=async e=>{e.preventDefault();yaz('');const username=kim.value.trim();
+      if(kod&&yeni.value!==tekrar.value)return yaz('Şifreler aynı değil.',true);
+      gonder.disabled=true;try{
+        if(kod){await api('yedek/sifre-yenile',{adres:d.adres,username,code:kodu.value,password:yeni.value});bagla({...d,kullanici:username,sonHata:''},'Şifren değişti. Yeni şifrenle gir.');}
+        else{await api('yedek/sifre-unuttum',{adres:d.adres,username});yaz('İsteğin yöneticiye gitti. Sana 8 haneli bir kod verecek.');}
+      }catch(h){yaz(h.message,true);}finally{gonder.disabled=false;}};
+    const gecis=click(kod?'Kodum yok':'Kodum var',git(!kod));gecis.type='button';
+    f.append(field('Kullanıcı adı',kim),...(kod?[kodAlani,yeniAlani,tekrarAlani]:[]),mesaj,row(gonder,gecis,geriDon));
+    n.replaceChildren(panel('Şifremi unuttum',kod?'Yöneticinin verdiği kodu ve yeni şifreni yaz. Kod 30 dakika geçerlidir.':'Kullanıcı adını yaz. Yöneticin sana 30 dakika geçerli bir kod verecek.',f));(kod&&kim.value?kodu:kim).focus();
+  };
+  const bagla=(d,ileti='')=>{
     const adres=input(d.adres||'','text','https://ad.ağ.ts.net:49754'),kim=input(d.kullanici||'','text',''),parola=input('','password','');adres.spellcheck=false;kim.autocomplete='username';parola.autocomplete='current-password';
-    n.replaceChildren(panel('Sunucu hesabı ve yedek',ANLAT,field('Sunucu adresi',adres),field('Kullanıcı adı',kim),field('Parola',parola),el('p',d.sonHata||'Hesap sunucuda açılır. Parola saklanmaz; oturum bu Windows hesabına bağlı şifreli tutulur.','hint'),
-      row(click('Bağlan',async()=>{const p=parola.value;parola.value='';ciz(await api('yedek/baglan',{adres:adres.value.trim(),username:kim.value.trim(),password:p}));},'','primary'))),...yereller(d));
+    n.replaceChildren(panel('Sunucu hesabı ve yedek',ANLAT,field('Sunucu adresi',adres),field('Kullanıcı adı',kim),field('Parola',parola),...(ileti?[el('p',ileti,'yedek-tamam')]:[]),el('p',d.sonHata||'Hesap sunucuda açılır. Parola saklanmaz; oturum bu Windows hesabına bağlı şifreli tutulur.','hint'),
+      row(click('Bağlan',async()=>{const p=parola.value;parola.value='';ciz(await api('yedek/baglan',{adres:adres.value.trim(),username:kim.value.trim(),password:p}));},'','primary'),
+        click('Şifremi unuttum',()=>{if(!adres.value.trim()){adres.focus();throw Error('Önce sunucu adresini yaz.');}sifre({...d,adres:adres.value.trim(),kullanici:kim.value.trim()},false);},'','sifre-unuttum'))),...yereller(d));
   };
   const ciz=d=>{
     if(!d.bagli)return bagla(d);

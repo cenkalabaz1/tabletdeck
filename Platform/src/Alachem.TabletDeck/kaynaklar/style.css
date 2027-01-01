@@ -675,6 +675,10 @@ html[data-theme=light] .widget[data-key=music].kapakli{background-image:linear-g
 .yedek{display:grid;gap:16px}
 .yedek-adres{overflow-wrap:anywhere}
 .yedek-hata{color:var(--danger)}
+.yedek-tamam{font-weight:600}
+.sifre-form{display:grid;gap:inherit}
+.sifre-form .kod:not(:placeholder-shown){text-transform:uppercase;letter-spacing:.08em}
+.sifre-unuttum{border:0;background:none;box-shadow:none;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .yedek-satir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 0;border-top:1px solid var(--line,rgba(128,128,128,.25))}
 .yedek-satir>span{display:grid;min-width:0;overflow-wrap:anywhere}
 .yedek-satir small{opacity:.7}

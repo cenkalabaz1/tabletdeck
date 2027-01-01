@@ -155,6 +155,8 @@ public static partial class SunucuYedek
         switch (yol)
         {
             case "/api/yedek/baglan": await SunucuBaglantisi.GirisAsync(J.S(g["adres"]), J.S(g["username"]), J.S(g["password"]), yerelHesap); return Durum();
+            case "/api/yedek/sifre-unuttum": await SunucuBaglantisi.SifreUnuttumAsync(J.S(g["adres"]), J.S(g["username"])); return new JsonObject { ["ok"] = true };
+            case "/api/yedek/sifre-yenile": await SunucuBaglantisi.SifreYenileAsync(J.S(g["adres"]), J.S(g["username"]), J.S(g["code"]), J.S(g["password"])); return new JsonObject { ["ok"] = true };
             case "/api/yedek/cik": await SunucuBaglantisi.CikisAsync(); return Durum();
             case "/api/yedek/otomatik":
                 if (!J.Mantik(g["enabled"])) throw new DeckHatasi("Geçersiz seçim."); var acik = J.Dogru(g["enabled"]);
