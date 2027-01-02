@@ -6,15 +6,18 @@ Gerekenler
 .NET kurmak gerekmez, programın içindedir.
 
 İlk kurulum
-1. TabletDeck-Kur-<sürüm>.exe dosyasını çalıştır, Kur'a bas. Yönetici izni istemez, başka program kurmak gerekmez.
+1. TabletDeck-Kur-<sürüm>.exe dosyasını çalıştır, Kur'a bas. Program Files'a kurulur; Windows bir kez yönetici izni ister. Başka program kurmak gerekmez.
 2. TabletDeck'i Başlat menüsünden aç.
 3. iPad ya da tablet için paneldeki "iPad eşleştir" düğmesini kullan. İkisi aynı ağda olmalı.
    Bağlantı eşleştirme anahtarını içerir; başkasıyla paylaşma.
 
 Yeni sürüm
 Yukarıdaki sürüm düğmesi yeni sürümü GitHub'daki yayından kendisi bulur; "İndir ve kur" ile kurulur.
-Yeni TabletDeck-Kur dosyasını çalıştırmak da olur. Ayarların ve iPad eşleştirmen yerinde kalır.
+Yeni TabletDeck-Kur dosyasını çalıştırmak da olur. Ayarların ve iPad eşleştirmen yerinde kalır. Windows yine yönetici izni ister.
 1.0.1 ya da öncesinden geçişte eski ayarların bir kez veritabanından alınır; PostgreSQL'i bundan önce kaldırma.
+
+Kaldırma
+Windows Ayarlar, Uygulamalar, TabletDeck. Ayarların ve eşleştirmen, "Verilerimi de sil"i işaretlemezsen durur.
 
 Yeni bilgisayara geçiş
 TabletDeck sunucusu gerekir (isteğe bağlıdır, program onsuz tam çalışır). Eski bilgisayarda Ayarlar, Sunucuya yedekle, "Şimdi yedekle". Yeni bilgisayarda kur, aynı hesapla bağlan, yedeği geri yükle.

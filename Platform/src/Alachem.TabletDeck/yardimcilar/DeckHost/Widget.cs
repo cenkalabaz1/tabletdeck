@@ -19,7 +19,7 @@ sealed class WidgetWindow : Form
 
     public WidgetWindow(int parent, Uri address, string folder)
     {
-        this.parent = parent; this.address = address; this.folder = folder;
+        this.parent = parent; this.address = address; this.folder = folder; Dil.Kur(folder);
         token = address.Fragment.TrimStart('#').Split('&').FirstOrDefault(s => s.StartsWith("token="))?[6..] ?? "";
         Text = "Sistem izleyici"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = false; StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(17, 21, 27); Size = new Size(248, 76);
@@ -30,7 +30,7 @@ sealed class WidgetWindow : Form
         Controls.Add(web);
         Shown += async (_, _) => { Gom(); await Baslat(); };
         Resize += (_, _) => Yuvarla();
-        timer.Tick += (_, _) => { Gom(); try { if (Process.GetProcessById(parent).HasExited) Close(); } catch { Close(); } };
+        timer.Tick += (_, _) => { Gom(); if (Dil.Degisti()) { menu?.Dispose(); menu = null; Dil.Bildir(web); } try { if (Process.GetProcessById(parent).HasExited) Close(); } catch { Close(); } };
         timer.Start();
     }
 
@@ -116,6 +116,7 @@ sealed class WidgetWindow : Form
                 }
                 catch { }
             };
+            core.NavigationCompleted += (_, _) => Dil.Bildir(web);
             core.ProcessFailed += (_, e) => { if (e.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited) BeginInvoke(Close); };   // boş pencere kalmasın; TabletDeck 5 sn içinde yeniden açar
             core.Navigate(address.ToString());
         }

@@ -45,6 +45,7 @@ if (args.Length > 0 && args[0] is "--aktar" or "--dogrula")
 }
 if (args.Contains("--check")) { Console.WriteLine($"ok TabletDeck {Uclar.Surum} · veri {Veri.Klasor}"); return; }
 
+Environment.CurrentDirectory = Environment.SystemDirectory; // açtığımız programlar program klasörünü çalışma klasörü olarak devralıp kilitlemesin
 var arkaPlan = args.Contains("--background");
 var tarayicisiz = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TABLETDECK_NO_BROWSER"));
 Uclar.Port = ayar.Port;
@@ -97,9 +98,8 @@ try { Kutuphane.GerekliYaz(); } catch (Exception e) { app.Logger.LogWarning(e, "
 
 if (!tarayicisiz)
 {
-    var adres = $"http://127.0.0.1:{ayar.Port}/#token={Uclar.Anahtar}";
     Masaustu.Hazirla();
-    if (!Masaustu.PanelAc(adres, arkaPlan) && !arkaPlan) Surec.Ac(adres);
+    if (!Masaustu.PanelAc(Uclar.PanelAdresi, arkaPlan) && !arkaPlan) Surec.Ac(Uclar.PanelAdresi + "#token=" + Uclar.Anahtar);
 }
 
 app.Lifetime.ApplicationStopping.Register(() =>

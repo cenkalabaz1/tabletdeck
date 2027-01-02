@@ -1,0 +1,16 @@
+<Project>
+  <!-- Üst klasördeki Directory.Build.props okunmaz. Yardımcı exe'lerin dosya bilgisi. Sürüm TabletDeck'in kendi sürümüdür (../Alachem.TabletDeck.csproj); AgIzleyici'nin ayrı sürümü vardır. -->
+  <PropertyGroup>
+    <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
+    <Product>TabletDeck</Product>
+    <Company>ALACHEM</Company>
+    <Authors>ALACHEM</Authors>
+    <Copyright>© 2026 ALACHEM</Copyright>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../Alachem.TabletDeck.csproj')), '[0-9]+\.[0-9]+\.[0-9]+(?=.{1,2}Version)').Value)</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AssemblyTitle Condition="'$(MSBuildProjectName)' == 'DeckHost'">TabletDeck penceresi</AssemblyTitle>
+    <AssemblyTitle Condition="'$(MSBuildProjectName)' == 'OverlayBridge'">TabletDeck oyun katmanı</AssemblyTitle>
+    <AssemblyTitle Condition="'$(MSBuildProjectName)' == 'UiBridge'">TabletDeck ekran yardımcısı</AssemblyTitle>
+    <AssemblyTitle Condition="'$(MSBuildProjectName)' == 'AgIzleyici'">TabletDeck ağ izleyicisi</AssemblyTitle>
+  </PropertyGroup>
+</Project>

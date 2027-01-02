@@ -36,6 +36,8 @@ static class Program
         var veri = i >= 0 && i + 1 < args.Length ? args[i + 1] : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Alachem", "Deck", "Veriler");
         if (args.Contains("--temizle")) { Engeller.HepsiniSil(); return 0; }   // kaldırırken: bütün ALACHEM filtrelerini sil
         Directory.CreateDirectory(veri);
+        // Yetkili süreç kullanıcı klasörüne yazar: bağlantı (junction, sembolik) başka yere yazdırmasın
+        if (new DirectoryInfo(veri).EnumerateFiles("ag*").Cast<FileSystemInfo>().Append(new DirectoryInfo(veri)).Any(f => f.Attributes.HasFlag(FileAttributes.ReparsePoint))) return 3;
         using var tek = new Mutex(true, @"Global\ALACHEM-AgIzleyici", out bool yeni);
         if (!yeni) return 0;
         if (TraceEventSession.IsElevated() != true) { Gunluk.Yaz(veri, "Yönetici yetkisi yok; ETW açılamaz."); return 2; }

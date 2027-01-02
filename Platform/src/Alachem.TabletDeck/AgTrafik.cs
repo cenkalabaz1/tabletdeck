@@ -314,21 +314,20 @@ public static class AgTrafik
             betik.AppendLine("$x=Join-Path $hedef 'Alachem.AgIzleyici.exe'; if(Test-Path $x){ Start-Process $x -ArgumentList '--temizle' -Wait -WindowStyle Hidden }");
             betik.AppendLine("Remove-Item -Recurse -Force $hedef -ErrorAction SilentlyContinue");
         }
-        var dosya = Path.Combine(Path.GetTempPath(), "alachem-ag-" + (kur ? "kur" : "kaldir") + "-" + Guid.NewGuid().ToString("N")[..8] + ".ps1");
-        File.WriteAllText(dosya, betik.ToString(), new UTF8Encoding(true));
+        // Dosyaya yazılmaz: yönetici izni verilene kadar başka program değiştirebilirdi
+        var komut = betik.ToString().ReplaceLineEndings("; ").Replace("\"", "\\\"");
         islem = new JsonObject { ["state"] = "running", ["action"] = kur ? "install" : "uninstall", ["message"] = "Windows izni bekleniyor…" };
         _ = Task.Run(() =>
         {
             try
             {
-                using var p = Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{dosya}\"") { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden })!;
+                using var p = Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command \"{komut}\"") { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden })!;
                 p.WaitForExit(120_000);
                 var ok = p.HasExited && p.ExitCode == 0 && (kur ? Kurulu : !Kurulu);
                 islem = new JsonObject { ["state"] = ok ? "done" : "error", ["action"] = kur ? "install" : "uninstall", ["message"] = ok ? (kur ? "Ağ izleyicisi kuruldu ve çalışıyor." : "Ağ izleyicisi kaldırıldı.") : "İşlem tamamlanamadı." };
             }
             catch (System.ComponentModel.Win32Exception) { islem = new JsonObject { ["state"] = "error", ["message"] = "Windows izni verilmedi." }; }
             catch (Exception e) { islem = new JsonObject { ["state"] = "error", ["message"] = J.Kisalt(e.Message, 140) }; }
-            finally { try { File.Delete(dosya); } catch { } }
         });
     }
 }

@@ -1,9 +1,11 @@
 // Masaüstü Sistem izleyici (DeckHost "widget" kipi). /api/monitor her 1,5 sn okunur.
 const token=new URLSearchParams(location.hash.slice(1)).get('token')||'';
+import{DIL,dilYukle,dilSec}from'/ui/dil.js';
+dilYukle();
 const host=window.chrome?.webview;
 const $=id=>document.getElementById(id);
 const ADLAR={cpu:'İşlemci',ram:'Bellek',gpu:'Ekran kartı',disk:'Disk (sistem)',net:'Ağ',cpuTemperature:'CPU sıcaklığı',temperature:'GPU sıcaklığı',cpuPower:'CPU gücü',gpuPower:'GPU gücü',vram:'VRAM',fps:'FPS'};
-let son={},mesgul=false,odakSon=null;
+let son={},mesgul=false,koptu=false,odakSon=null;
 
 async function api(yol,govde){
   const r=await fetch('/api/'+yol,{method:govde?'POST':'GET',headers:{'X-Deck-Token':token,'Content-Type':'application/json'},body:govde?JSON.stringify(govde):undefined});
@@ -55,7 +57,7 @@ function ciz(d){
   boyut();
 }
 function boyut(){const k=$('kok');host?.postMessage({type:'size',w:Math.ceil(k.offsetWidth),h:Math.ceil(k.offsetHeight)});}
-async function yenile(){const kopuk='Bağlantı yok, değerler eski.';try{ciz(await api('monitor'));if($('not').textContent===kopuk){$('not').textContent='';boyut();}}catch{$('not').textContent=kopuk;boyut();}}
+async function yenile(){const kopuk='Bağlantı yok, değerler eski.';try{ciz(await api('monitor'));if(koptu){koptu=false;$('not').textContent='';boyut();}}catch{koptu=true;$('not').textContent=kopuk;boyut();}}
 
 $('tutamak').addEventListener('mousedown',e=>{if(e.button===0&&!e.target.closest('button'))host?.postMessage({type:'drag'});});
 $('ac').onclick=()=>{document.body.classList.toggle('acik');$('ac').textContent=document.body.classList.contains('acik')?'▴':'▾';boyut();};
@@ -72,6 +74,7 @@ $('hizlandir').onclick=async()=>{mesgul=true;$('hizlandir').disabled=true;$('hiz
 document.addEventListener('contextmenu',e=>{e.preventDefault();host?.postMessage({type:'menu',acik:document.body.classList.contains('acik')});});
 host?.addEventListener('message',e=>{const m=e.data||{};
   if(m.action==='compact'){document.body.classList.toggle('acik',!m.on);$('ac').textContent=m.on?'▾':'▴';boyut();}
+  else if(m.action==='dil'&&m.dil!==DIL)dilSec(m.dil);
   else if(m.action==='boosting'){$('not').textContent='Bellek boşaltılıyor…';boyut();}
   else if(m.action==='refresh'){yenile();$('not').textContent='Bellek boşaltıldı.';setTimeout(()=>{$('not').textContent='';boyut();},6000);}});
 yenile();setInterval(yenile,1500);

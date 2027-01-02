@@ -12,9 +12,9 @@ namespace Alachem.TabletDeck;
 /// <summary>Özgün TabletDeck HTTP sözleşmesi (server.py Handler): X-Deck-Token eşleştirme anahtarı, özgün CSP, 2 KB üstü gzip, aynı uç adları ve yanıtlar.</summary>
 public static partial class Uclar
 {
-    public const string Surum = "1.0.8";
+    public const string Surum = "1.0.9";
     /// <summary>kaynaklar/yasal.js içindeki SURUM ile aynı olmalı: kayıtta bu sürümün onayı istenir.</summary>
-    public const string YasalSurum = "2027-01-01";
+    public const string YasalSurum = "2027-01-02";
     public const string Csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'";
     public static string Anahtar { get; private set; } = "";
     public static int Port { get; set; } = 8765;
@@ -25,12 +25,21 @@ public static partial class Uclar
     public static void AnahtarHazirla()
     {
         var dosya = Veri.Yol("pairing.key");
-        if (File.Exists(dosya)) Anahtar = File.ReadAllText(dosya, Encoding.UTF8).Trim();
+        Anahtar = File.Exists(dosya) ? File.ReadAllText(dosya, Encoding.UTF8).Trim() : "";
         if (Anahtar.Length == 0)
         {
             Anahtar = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
             File.WriteAllText(dosya, Anahtar, new UTF8Encoding(false));
         }
+    }
+
+    public static string PanelAdresi => $"http://127.0.0.1:{Port}/";
+
+    /// <summary>Kaybolan tablet ya da telefon için: eski anahtarla bağlanan hiçbir cihaz giremez, bu bilgisayardaki pencereler yenisiyle açılır.</summary>
+    static void AnahtarYenile()
+    {
+        File.Delete(Veri.Yol("pairing.key")); AnahtarHazirla();
+        _ = Task.Run(async () => { await Task.Delay(500); Cekmece.Yenile(); Izleyici.Yenile(); Masaustu.Yenile(); });   // önce yanıt gitsin
     }
 
     static bool Yetkili(HttpContext c)
@@ -149,7 +158,7 @@ public static partial class Uclar
             ["/yasal.html"] = ("yasal.html", "text/html"), ["/widget.html"] = ("widget.html", "text/html"), ["/widget.js"] = ("widget.js", "text/javascript"), ["/mini.html"] = ("mini.html", "text/html"), ["/mini.js"] = ("mini.js", "text/javascript"), ["/yasal.js"] = ("yasal.js", "text/javascript"),
             ["/yasal.css"] = ("yasal.css", "text/css"), ["/yasal-sayfa.js"] = ("yasal-sayfa.js", "text/javascript"),
         };
-        string[] ui = ["core.js", "icons.js", "renderers.js", "dialogs.js", "onboarding.js", "account.js", "settings-page.js", "traffic.js", "merge.js", "layout.js"];
+        string[] ui = ["core.js", "icons.js", "renderers.js", "dialogs.js", "onboarding.js", "account.js", "settings-page.js", "traffic.js", "merge.js", "layout.js", "dil.js", "en.js"];
         app.MapGet("/{**yol}", async (HttpContext c, string? yol) =>
         {
             var p = "/" + (yol ?? "");
@@ -175,7 +184,7 @@ public static partial class Uclar
         await Task.CompletedTask;
         switch (yol)
         {
-            case "/api/yedek" or "/api/yedek/liste" or "/api/yedek/depo": return Burada(c) ? Yanit.Json(200, await SunucuYedek.AlAsync(yol)) : Yanit.Hata(403, YalnizBurada);
+            case "/api/yedek" or "/api/yedek/liste" or "/api/yedek/oturumlar" or "/api/yedek/iki-adim" or "/api/yedek/verilerim" or "/api/yedek/depo": return Burada(c) ? Yanit.Json(200, await SunucuYedek.AlAsync(yol)) : Yanit.Hata(403, YalnizBurada);
             case "/api/destek/guncelleme": return Yanit.Json(200, await Guncelleme.DenetleAsync());
             case "/api/destek/kategoriler": return Yanit.Json(200, new JsonObject { ["categories"] = J.DiziYap(Kategoriler), ["version"] = Surum });
             case "/api/status": return Yanit.Json(200, Durum_(c));
@@ -419,7 +428,10 @@ public static partial class Uclar
                     .Select(p => Path.Combine(p, "RivaTuner Statistics Server", "RTSS.exe")).FirstOrDefault(File.Exists) ?? throw new DeckHatasi("RivaTuner Statistics Server kurulu değil.");
                 Surec.Ac(exe); break;
             }
-            case "/api/desktop-open": Masaustu.PanelAc($"http://127.0.0.1:{Port}/#token={Anahtar}", false, J.S(body["view"]) is "dashboard" or "tools" or "search" or "settings" or "account" or "monitor" ? J.S(body["view"]) : null); break;
+            case "/api/pair-yenile":
+                if (!Burada(c)) return Yanit.Hata(403, "Eşleştirme anahtarı yalnız TabletDeck'in kurulu olduğu bilgisayardan yenilenir.");
+                AnahtarYenile(); return Yanit.Json(200, new JsonObject { ["token"] = Anahtar });
+            case "/api/desktop-open": Masaustu.PanelAc(PanelAdresi, false, J.S(body["view"]) is "dashboard" or "tools" or "search" or "settings" or "account" or "monitor" ? J.S(body["view"]) : null); break;
             case "/api/desktop-mode": return Yanit.Json(200, Masaustu.KipDegistir(body["mode"]));
             case "/api/desktop-settings": return Yanit.Json(200, Masaustu.AyarDegistir(body));
             case "/api/game-mode": return Yanit.Json(200, OyunModu.Degistir(body));

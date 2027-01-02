@@ -34,10 +34,11 @@ namespace TabletDeckKur
         static Button Dugme(string yazi) { return new Button { Text = yazi, AutoSize = true, MinimumSize = new Size(92, 30), Margin = new Padding(4, 0, 4, 0), UseVisualStyleBackColor = true }; }
         static Label Yazi(string s) { return new Label { Text = s, AutoSize = true, MaximumSize = new Size(500, 0), Margin = new Padding(0, 0, 0, 12) }; }
 
+        /// <param name="tasinacak">Taşınacak eski program klasörü; yoksa null.</param>
         /// <param name="klasorSec">Seçilen klasörü denetler, kurulacak tam yolu verir; olmazsa KurHatasi.</param>
         /// <param name="kur">Kurar: masaüstü kısayolu, durum yazısı; olmazsa KurHatasi.</param>
         /// <param name="acSorulur">Son sayfada açma kutusu çıkar; kurarken program zaten açılıyorsa çıkmaz.</param>
-        public Sihirbaz(string surum, string? kurulu, string klasor, long gerekenMb, bool masaustu, bool acSorulur, Func<string, string> klasorSec, Action<bool, Action<string>> kur)
+        public Sihirbaz(string surum, string? kurulu, string klasor, long gerekenMb, bool masaustu, bool acSorulur, string? tasinacak, Func<string, string> klasorSec, Action<bool, Action<string>> kur)
         {
             _surum = surum; _kurulu = kurulu; _klasorSec = klasorSec; _kur = kur; _acSorulur = acSorulur; var yeni = kurulu == null; _masaustu.Checked = masaustu; _yol.Text = klasor;
             Text = Ad + " Kurulumu"; Icon = Simge(32); Font = new Font("Segoe UI", 9.5f); AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
@@ -48,7 +49,7 @@ namespace TabletDeckKur
             {
                 Hos(yeni),
                 Dizi(Yazi(Ad + " kurulumu için aşağıdaki koşulları kabul etmen gerekir."), Kosullar(), _izin, _red),
-                Dizi(Yazi(Ad + " şu klasöre kurulacak:"), yer, Yazi("Gereken yer: yaklaşık " + gerekenMb + " MB"), _masaustu, Yazi("\nBaşlamak için " + (yeni ? "Kur" : "Güncelle") + " düğmesine bas.")),
+                Dizi(Yazi(Ad + " şu klasöre kurulacak:"), yer, Yazi("Gereken yer: yaklaşık " + gerekenMb + " MB" + (Yerler.Uygulama.ProgramFilesta(klasor) ? "\nWindows yönetici izni isteyecek." : "") + (tasinacak == null ? "" : "\nEski yerindeki program kaldırılır, verilerin durur: " + tasinacak)), _masaustu, Yazi("\nBaşlamak için " + (yeni ? "Kur" : "Güncelle") + " düğmesine bas.")),
                 Dizi(_durum, new ProgressBar { Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 25, Size = new Size(500, 20) }),
                 Dizi(_sonuc, _ac),
             };
@@ -82,10 +83,10 @@ namespace TabletDeckKur
         // Yalnız programın gerçekten yaptığı yazılır; davranış değişirse burası da değişir
         static readonly string[][] Maddeler =
         {
-            new[] { "Ne kurulur", "TabletDeck yalnız senin Windows hesabına kurulur. Kurarken yönetici izni istenmez. Başlat menüsüne, istersen masaüstüne kısayol konur. Açık TabletDeck kapatılır, kurulum bitince yeniden açılır." },
+            new[] { "Ne kurulur", "TabletDeck Program Files klasörüne kurulur; Windows bunun için bir kez yönetici izni ister. İzni yalnız dosyaları koyan adım kullanır, program yetkisiz çalışır. Başlat menüsüne, istersen masaüstüne kısayol konur. Açık TabletDeck kapatılır, kurulum bitince yeniden açılır." },
             new[] { "Verilerin", "Ayarların ve iPad eşleştirmen bu bilgisayarda durur. Sunucu gerekmez; istersen ayarlarını kendi sunucuna yedeklersin." },
-            new[] { "Güncellemeler", "Yeni sürüm ancak sen Güncelle düğmesine basınca kurulur. İmzası doğrulanmayan sürüm kurulmaz. Yeni sürüm açılmazsa eskisi geri konur." },
-            new[] { "Kaldırma", "TabletDeck, Windows Ayarlar'daki Uygulamalar bölümünden kaldırılır. Ayarların ve iPad eşleştirmen silinmez." },
+            new[] { "Güncellemeler", "Yeni sürüm ancak sen Güncelle düğmesine basınca kurulur. Windows yine izin ister; vermezsen eski sürüm çalışmayı sürdürür. İmzası doğrulanmayan sürüm kurulmaz. Yeni sürüm açılmazsa eskisi geri konur." },
+            new[] { "Kaldırma", "TabletDeck, Windows Ayarlar'daki Uygulamalar bölümünden kaldırılır. Ayarların ve iPad eşleştirmen durur; silinmesini istersen o pencerede ayrıca işaretlersin." },
             new[] { "Yasal metinler", "Kullanım koşulları ve kişisel veri metinleri uygulamanın içindedir." },
         };
         static Panel Kosullar()
@@ -171,19 +172,9 @@ namespace TabletDeckKur
         }
     }
 
-    /// <summary>Kullanıcının seçtiği klasörün kuralları.</summary>
     static class KlasorKurali
     {
-        /// <summary>Program hep kendi adını taşıyan klasöre kurulur: kurma ve kaldırma o klasörü bütünüyle değiştirir, başkasının dosyası olan klasöre dokunulmaz.</summary>
-        public static string Uygula(string secilen, string ad, string exeAdi)
-        {
-            var k = Path.GetFullPath(secilen); if (k.Length < 3 || k[1] != ':') throw new KurHatasi("Bu bilgisayardaki bir klasörü seç.");
-            k = string.Equals(Path.GetFileName(k.TrimEnd('\\')), ad, StringComparison.OrdinalIgnoreCase) ? k.TrimEnd('\\') : Path.Combine(k, ad);
-            if (Directory.Exists(k) && !File.Exists(Path.Combine(k, exeAdi)) && Directory.EnumerateFileSystemEntries(k).Any()) throw new KurHatasi("Bu klasörde başka dosyalar var:\n" + k + "\n\nBaşka bir klasör seç.");
-            var u = k; while (u != null && !Directory.Exists(u)) u = Path.GetDirectoryName(u);
-            try { if (u == null) throw new IOException(); var d = Path.Combine(u, "deneme-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(d); Directory.Delete(d); }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { throw new KurHatasi("Bu klasöre yazılamıyor:\n" + k + "\n\nProgram Files gibi klasörler yönetici izni ister. Başka bir klasör seç."); }
-            return k;
-        }
+        /// <summary>Kullanıcının seçtiği klasör (kural: Uygulama.KlasorSec).</summary>
+        public static string Uygula(string secilen, KurOrtak.Uygulama u) { try { return u.KlasorSec(secilen); } catch (KurOrtak.AdimHatasi e) { throw new KurHatasi(e.Message); } }
     }
 }

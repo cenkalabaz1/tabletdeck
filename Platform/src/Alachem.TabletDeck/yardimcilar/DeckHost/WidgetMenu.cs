@@ -17,38 +17,38 @@ static class WidgetMenu
         void Ac(string hedef) { try { Process.Start(new ProcessStartInfo(hedef) { UseShellExecute = true }); } catch { } }
         bool Onayla(string soru) => MessageBox.Show(soru, "TabletDeck", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
 
-        var ram = Oge("RAM'i boşalt", async () => { sayfa("{\"action\":\"boosting\"}"); await post("monitor", new { action = "boost" }); sayfa("{\"action\":\"refresh\"}"); });
-        var ekran = Oge("Ekran görüntüsü", () => Ac("ms-screenclip:"));
+        var ram = Oge(Dil.C("RAM'i boşalt", "Free up RAM"), async () => { sayfa("{\"action\":\"boosting\"}"); await post("monitor", new { action = "boost" }); sayfa("{\"action\":\"refresh\"}"); });
+        var ekran = Oge(Dil.C("Ekran görüntüsü", "Screenshot"), () => Ac("ms-screenclip:"));
 
-        var guc = Oge("Güç");
+        var guc = Oge(Dil.C("Güç", "Power"));
         guc.DropDown.Renderer = m.Renderer;
         guc.DropDownItems.AddRange(new ToolStripItem[]
         {
-            Oge("Kilitle", () => LockWorkStation()),
-            Oge("Ekranı kapat", () => SendMessage((IntPtr)0xFFFF, 0x0112 /* WM_SYSCOMMAND */, (IntPtr)0xF170 /* SC_MONITORPOWER */, (IntPtr)2)),
-            Oge("Uyku", () => Application.SetSuspendState(PowerState.Suspend, false, false)),
+            Oge(Dil.C("Kilitle", "Lock"), () => LockWorkStation()),
+            Oge(Dil.C("Ekranı kapat", "Turn off display"), () => SendMessage((IntPtr)0xFFFF, 0x0112 /* WM_SYSCOMMAND */, (IntPtr)0xF170 /* SC_MONITORPOWER */, (IntPtr)2)),
+            Oge(Dil.C("Uyku", "Sleep"), () => Application.SetSuspendState(PowerState.Suspend, false, false)),
             new ToolStripSeparator(),
-            Oge("Yeniden başlat…", () => { if (Onayla("Bilgisayar yeniden başlatılsın mı? Kaydedilmemiş işler kaybolabilir.")) Ac2("shutdown.exe", "/r /t 0"); }),
-            Oge("Bilgisayarı kapat…", () => { if (Onayla("Bilgisayar kapatılsın mı? Kaydedilmemiş işler kaybolabilir.")) Ac2("shutdown.exe", "/s /t 0"); }),
+            Oge(Dil.C("Yeniden başlat…", "Restart…"), () => { if (Onayla(Dil.C("Bilgisayar yeniden başlatılsın mı? Kaydedilmemiş işler kaybolabilir.", "Restart the computer? Unsaved work may be lost."))) Ac2("shutdown.exe", "/r /t 0"); }),
+            Oge(Dil.C("Bilgisayarı kapat…", "Shut down…"), () => { if (Onayla(Dil.C("Bilgisayar kapatılsın mı? Kaydedilmemiş işler kaybolabilir.", "Shut down the computer? Unsaved work may be lost."))) Ac2("shutdown.exe", "/s /t 0"); }),
         });
 
-        var kompakt = Oge("Kompakt mod");
+        var kompakt = Oge(Dil.C("Kompakt mod", "Compact mode"));
         kompakt.DropDown.Renderer = m.Renderer;
-        var kisa = Oge("Kompakt (yalnız halkalar)", () => sayfa("{\"action\":\"compact\",\"on\":true}"));
-        var uzun = Oge("Ayrıntılı (ölçü satırları)", () => sayfa("{\"action\":\"compact\",\"on\":false}"));
+        var kisa = Oge(Dil.C("Kompakt (yalnız halkalar)", "Compact (rings only)"), () => sayfa("{\"action\":\"compact\",\"on\":true}"));
+        var uzun = Oge(Dil.C("Ayrıntılı (ölçü satırları)", "Detailed (metric rows)"), () => sayfa("{\"action\":\"compact\",\"on\":false}"));
         kompakt.DropDownItems.AddRange(new ToolStripItem[] { kisa, uzun });
 
-        var ayar = Oge("Ayarlar");
+        var ayar = Oge(Dil.C("Ayarlar", "Settings"));
         ayar.DropDown.Renderer = m.Renderer;
         ayar.DropDownItems.AddRange(new ToolStripItem[]
         {
-            Oge("Gösterilecek ölçüler…", () => _ = post("desktop-open", new { view = "monitor" })),
-            Oge("TabletDeck'i aç", () => _ = post("desktop-open", new { })),
-            Oge("Görev Yöneticisi", () => Ac("taskmgr.exe")),
+            Oge(Dil.C("Gösterilecek ölçüler…", "Metrics to show…"), () => _ = post("desktop-open", new { view = "monitor" })),
+            Oge(Dil.C("TabletDeck'i aç", "Open TabletDeck"), () => _ = post("desktop-open", new { })),
+            Oge(Dil.C("Görev Yöneticisi", "Task Manager"), () => Ac("taskmgr.exe")),
         });
 
-        var gizle = Oge("İzleyiciyi gizle", () => _ = post("monitor", new { desktop = false }));
-        var cikis = Oge("Çıkış (TabletDeck'i kapat)", () => _ = post("quit", new { }));
+        var gizle = Oge(Dil.C("İzleyiciyi gizle", "Hide monitor"), () => _ = post("monitor", new { desktop = false }));
+        var cikis = Oge(Dil.C("Çıkış (TabletDeck'i kapat)", "Exit (close TabletDeck)"), () => _ = post("quit", new { }));
 
         m.Items.AddRange(new ToolStripItem[] { ram, ekran, new ToolStripSeparator(), guc, kompakt, ayar, new ToolStripSeparator(), gizle, cikis });
         m.Opening += (_, _) => { var a = ayrintili(); kisa.Checked = !a; uzun.Checked = a; };

@@ -34,7 +34,7 @@ public sealed class KurucuTestleri : IDisposable
         K("1.0.1").Kur(true, false, false); Assert.Equal("program 1.0.1", Kurulu); Assert.True(File.Exists(Path.Combine(y.Program, "helpers", "A", "a.exe")));
         foreach (var k in new[] { y.Masaustu, y.Baslat }) Assert.Equal(y.Exe, Kisayol.Hedef(Path.Combine(k, Yerler.KisayolAdi)), true);
         Assert.Equal("1.0.1", Kayit(y.Kayit, "DisplayVersion")); Assert.EndsWith("kaldir.exe\" --kaldir", Kayit(y.Kayit, "UninstallString")); Assert.Null(Kayit(y.Acilis, "TabletDeck"));   // Windows'la açılma kendiliğinden açılmaz
-        Assert.Equal(["--check yeni", "--kapat yeni", "aç program 1.0.1"], cagri); Assert.False(Directory.Exists(y.Yeni)); Assert.False(Directory.Exists(y.Eski));
+        Assert.Equal(["--check yeni", "--kapat yeni", "aç program 1.0.1"], cagri); Assert.False(Directory.Exists(y.Yeni)); Assert.False(Directory.Exists(y.Program + ".eski"));
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class KurucuTestleri : IDisposable
     {
         K("1.0.1").Kur(false, false, false); cagri.Clear(); kapat = 10; acilir = false; var k = K("1.0.2"); k.Baslat = (exe, _) => { cagri.Add(File.ReadAllText(exe)); return Olu(); };
         Assert.Contains("Eski sürüm geri kondu", Assert.Throws<KurHatasi>(() => k.Kur(false, true, false)).Message); Assert.Equal("program 1.0.1", Kurulu); Assert.Equal("1.0.1", Kayit(y.Kayit, "DisplayVersion")); Assert.Equal(["program 1.0.2", "program 1.0.1"], cagri.Where(c => c.StartsWith("program")));
-        Assert.False(Directory.Exists(y.Yeni)); Assert.False(Directory.Exists(y.Eski));
+        Assert.False(Directory.Exists(y.Yeni)); Assert.False(Directory.Exists(y.Program + ".eski"));
     }
     static Process Olu() { var p = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c exit 1") { UseShellExecute = false, CreateNoWindow = true })!; p.WaitForExit(); return p; }
 
@@ -72,7 +72,7 @@ public sealed class KurucuTestleri : IDisposable
     [Fact]
     public void Yarida_kesilmis_guncellemeden_sonra_eskisi_bulunur()
     {
-        K("1.0.1").Kur(false, false, false); Directory.Move(y.Program, y.Eski); Directory.CreateDirectory(y.Yeni); K("1.0.2").Kur(false, false, false); Assert.Equal("program 1.0.2", Kurulu); Assert.False(Directory.Exists(y.Eski));
+        K("1.0.1").Kur(false, false, false); Directory.Move(y.Program, y.Program + ".eski"); Directory.CreateDirectory(y.Yeni); K("1.0.2").Kur(false, false, false); Assert.Equal("program 1.0.2", Kurulu); Assert.False(Directory.Exists(y.Program + ".eski"));
     }
 
     [Fact]

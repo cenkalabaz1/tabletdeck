@@ -17,6 +17,9 @@ public static class Cekmece
     static string? surecYan;
     public static bool Acik { get { lock (Kilit) return surec is { HasExited: false }; } }
 
+    /// <summary>Eşleştirme anahtarı değişti: pencere kapanır, işçi yenisiyle açar.</summary>
+    public static void Yenile() { lock (Kilit) { try { surec?.Kill(); } catch { } surec = null; } }
+
     public static void Esitle()
     {
         bool iste = !Dur.Istendi && Istendi && !Kapanis.Sessiz && !OyunModu.PaneliGizle; var yan = Yan;
@@ -28,8 +31,8 @@ public static class Cekmece
             {
                 var exe = Path.Combine(Veri.Uygulama, "helpers", "DeckHost", "DeckHost.exe");
                 if (!File.Exists(exe)) return;
-                var adres = $"http://127.0.0.1:{Uclar.Port}/mini.html?side={yan}#token={Uclar.Anahtar}"; surecYan = yan;
-                try { surec = Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, ArgumentList = { Environment.ProcessId.ToString(CultureInfo.InvariantCulture), adres, "drop", Veri.Klasor } }); }
+                var adres = $"http://127.0.0.1:{Uclar.Port}/mini.html?side={yan}"; surecYan = yan;
+                try { surec = Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, Environment = { ["TABLETDECK_ANAHTAR"] = Uclar.Anahtar }, ArgumentList = { Environment.ProcessId.ToString(CultureInfo.InvariantCulture), adres, "drop", Veri.Klasor } }); }
                 catch (System.ComponentModel.Win32Exception) { surec = null; }
             }
             else if (!iste && surec is { HasExited: false } p)

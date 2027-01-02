@@ -1,6 +1,8 @@
 // Hızlı panel (DeckHost "drop" kipi). Kapalıyken şerit; şeride basınca pencere aşağı açılır ve DeckHost "state open" bildirir.
 // Açıkken /api/status 1,5 sn'de bir okunur (kapalıyken hiç istek yapılmaz, böylece arka planda ölçüm de durur).
 const token=new URLSearchParams(location.hash.slice(1)).get('token')||'';
+import{DIL,dilYukle,dilSec}from'/ui/dil.js';
+dilYukle();
 const host=window.chrome?.webview;
 document.body.dataset.side=new URLSearchParams(location.search).get('side')||'top';
 const $=id=>document.getElementById(id);
@@ -25,7 +27,7 @@ function ciz(d){
   t('t-cpu',d.cpuTemperature);t('t-gpu',d.temperature);$('gpu').textContent=n(d.gpu)?Math.round(d.gpu)+'%':'—';
   $('indir').textContent=hiz(d.download);$('yukle').textContent=hiz(d.upload);
   const m=d.media||{};
-  $('parca').textContent=m.available&&m.title?m.title:'Müzik çalmıyor';$('sanatci').textContent=m.available?(m.artist||m.source||''):'Spotify veya bir medya uygulamasını aç';
+  $('parca').translate=!(m.available&&m.title);$('sanatci').translate=!m.available;$('parca').textContent=m.available&&m.title?m.title:'Müzik çalmıyor';$('sanatci').textContent=m.available?(m.artist||m.source||''):'Spotify veya bir medya uygulamasını aç';
   if(m.artKey!==artKey){artKey=m.artKey||'';const k=$('kapak');if(m.art&&/^(data:image\/|https?:\/\/)/.test(m.art)){const i=document.createElement('img');i.src=m.art;i.alt='';i.id='kapak';k.replaceWith(i);}else if(!m.art&&!artKey&&k.tagName==='IMG'){const x=document.createElement('div');x.className='kapak';x.id='kapak';x.textContent='♪';k.replaceWith(x);}}
   $('oynat').innerHTML=m.playing?'<svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>';
   for(const b of document.querySelectorAll('[data-medya]'))b.disabled=!m.available;
@@ -40,9 +42,9 @@ function ciz(d){
 }
 async function yenile(){if(!acik)return;try{ciz(await api('status'+(artKey?'?art='+encodeURIComponent(artKey):'')));}catch{not('Bağlantı yok, değerler eski.');}}
 function dongu(){clearInterval(zaman);if(acik){saat();yenile();zaman=setInterval(()=>{saat();yenile();},1500);}}
-function not(t){$('not').textContent=t;setTimeout(()=>{if($('not').textContent===t)$('not').textContent='';},6000);}
+function not(t){$('not').textContent=t;clearTimeout(not.z);not.z=setTimeout(()=>{$('not').textContent='';},6000);}
 
-host?.addEventListener('message',e=>{const m=e.data;if(m?.action==='state'){acik=!!m.open;document.body.classList.toggle('acik',acik);dongu();if(acik)notOku();}});
+host?.addEventListener('message',e=>{const m=e.data;if(m?.action==='dil'&&m.dil!==DIL)dilSec(m.dil);if(m?.action==='state'){acik=!!m.open;document.body.classList.toggle('acik',acik);dongu();if(acik)notOku();}});
 $('serit').onclick=()=>host?.postMessage({type:'open'});
 $('kapat').onclick=()=>host?.postMessage({type:'close'});
 for(const b of document.querySelectorAll('[data-medya]'))b.onclick=()=>api('media',{key:b.dataset.medya}).then(yenile).catch(e=>not(e.message));

@@ -2,7 +2,7 @@
 // Girişliyken state.personal etkindir (core.js): görünüm, kısayollar, not, yapılacaklar, odak, profiller, rutinler ve
 // girişten sonraki oyun oturumları hesaba yazılır. Uygulama kataloğu, modül aç/kapa, entegrasyonlar ve bilgisayar
 // ayarları panel geneline aittir; hesaba gitmez (sunucu da HesapVerisi.Alanlar dışını atar).
-import{state,el,button,field,input,row,api,dialog,notify,safe,personalWidgets,versionLine}from'./core.js';
+import{state,el,button,field,input,row,api,dialog,notify,safe,personalWidgets,versionLine,dilDugme}from'./core.js';
 import{merge,snapshot}from'./merge.js';
 import{refreshSettings,openSettings}from'./settings-page.js';
 
@@ -89,9 +89,9 @@ export function renderAccountButton(){
   b.title=b.getAttribute('aria-label');
   const av=b.querySelector('.deck-avatar'),nm=b.querySelector('.deck-user-info b'),sub=b.querySelector('.deck-user-info small');
   if(av)av.textContent=me?(me.name||me.username||'?').trim().charAt(0).toLocaleUpperCase('tr-TR'):'?';
-  if(nm)nm.textContent=me?me.name:'Hesap';
+  if(nm){nm.textContent=me?me.name:'Hesap';nm.translate=!me;}
   const dk=document.querySelector('.dock-account');   // tam ekran alt menüsündeki Profil
-  if(dk){dk.classList.toggle('signed-in',!!me);dk.title=b.title;dk.querySelector('span').textContent=me?(me.name||me.username).split(' ')[0]:'Profil';}
+  if(dk){dk.classList.toggle('signed-in',!!me);dk.title=b.title;const s=dk.querySelector('span');s.textContent=me?(me.name||me.username).split(' ')[0]:'Profil';s.translate=!me;}
   if(sub)sub.textContent=me?'@'+me.username:'Giriş yapılmadı';
   refreshSettings();
 }
@@ -133,7 +133,7 @@ export async function accountDialog(){
   }else{
     // Kartın görünümü style.css ".giris-kart" içindedir
     const kart=el('div','','giris-kart'),bas=el('div','','giris-bas'),logo=el('img');logo.src='/icon.svg';logo.alt='';
-    bas.append(logo,el('h2','Hoş geldin'),el('p','Hesabınla giriş yap. İstersen hesapsız da kullanabilirsin.'));
+    bas.append(dilDugme(),logo,el('h2','Hoş geldin'),el('p','Hesabınla giriş yap. İstersen hesapsız da kullanabilirsin.'));
     const tabs=el('div','','giris-sekme'),loginTab=el('button','Giriş yap'),registerTab=el('button','Kayıt ol');
     tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Giriş ya da kayıt');for(const t of[loginTab,registerTab])t.setAttribute('role','tab');tabs.append(loginTab,registerTab);
     const msg=el('p','','giris-mesaj');msg.setAttribute('role','status');
@@ -150,19 +150,19 @@ export async function accountDialog(){
     const rn=input('','text');rn.autocomplete='name';rn.maxLength=80;rn.required=true;
     const ru=input('','text');ru.autocomplete='username';ru.maxLength=100;ru.required=true;ru.spellcheck=false;
     const re=input('','email');re.autocomplete='email';re.maxLength=120;
-    const rp=passwordInput('new-password'),rp2=passwordInput('new-password');rp.minLength=12;
+    const rp=passwordInput('new-password'),rp2=passwordInput('new-password');rp.minLength=15;
     const consentLabel=el('label','','giris-onay'),consent=input('','checkbox'),ctext=el('span');
     const link=(t,k)=>{const a=el('a',t);a.href='/yasal.html#'+k;a.onclick=ev=>{if(window.DECK_YASAL?.ac){ev.preventDefault();window.DECK_YASAL.ac(k);}};return a;};
     ctext.append(link('Kullanım koşullarını','kosullar'),document.createTextNode(' okudum, kabul ediyorum; '),link('KVKK aydınlatma metnini','kvkk'),document.createTextNode(' okudum.'));consentLabel.append(consent,ctext);
     const register=formu(async()=>{
       if(rp.value!==rp2.value)throw Error('Parolalar aynı değil.');
       if(!consent.checked)throw Error('Kayıt için kullanım koşullarını ve KVKK aydınlatma metnini onaylamalısın.');
-      const r=await api('hesap/kayit',{username:ru.value.trim(),name:rn.value.trim(),email:re.value.trim()||null,password:rp.value,consent:window.DECK_YASAL?.surum||'2027-01-01'});
+      const r=await api('hesap/kayit',{username:ru.value.trim(),name:rn.value.trim(),email:re.value.trim()||null,password:rp.value,consent:window.DECK_YASAL?.surum||'2027-01-02'});
       if(r.status==='etkin'){await api('hesap/giris',{username:ru.value.trim(),password:rp.value,remember:true});rp.value=rp2.value='';const s=await api('hesap/durum');await startSession(s.me);d.close();notify('Hesap açıldı. Bu paneldeki kişiselleştirmen hesabına kaydedildi.');}
       else{rp.value=rp2.value='';show(false);lu.value=ru.value.trim();msg.textContent='Kayıt alındı; şimdi buradan giriş yapabilirsin.';}
     });
     register.className='giris-iki';
-    register.append(alan('Ad soyad',rn),alan('E-posta',re,'İsteğe bağlı'),alan('Kullanıcı adı',ru,'Küçük harf, rakam ve . _ - ; Türkçe harf yok'),alan('Parola',rp,'En az 12'),alan('Parola (tekrar)',rp2),consentLabel,dugme('Kayıt ol'));
+    register.append(alan('Ad soyad',rn),alan('E-posta',re,'İsteğe bağlı'),alan('Kullanıcı adı',ru,'Küçük harf, rakam ve . _ - ; Türkçe harf yok'),alan('Parola',rp,'En az 15'),alan('Parola (tekrar)',rp2),consentLabel,dugme('Kayıt ol'));
     register.hidden=true;
     const show=reg=>{login.hidden=reg;register.hidden=!reg;loginTab.setAttribute('aria-selected',String(!reg));registerTab.setAttribute('aria-selected',String(reg));msg.className='giris-mesaj';msg.textContent='';};
     loginTab.type=registerTab.type='button';loginTab.onclick=()=>show(false);registerTab.onclick=()=>show(true);

@@ -77,6 +77,9 @@ public static class Izleyici
         return Anlik();
     }
 
+    /// <summary>Eşleştirme anahtarı değişti: pencere yenisiyle yeniden açılır.</summary>
+    public static void Yenile() { lock (Kilit) { try { surec?.Kill(); } catch { } surec = null; } Esitle(); }
+
     /// <summary>Ayar "masaüstünde göster" ise widget penceresini açar, değilse kapatır. Uygulama açılışında ve her ayar değişiminde.</summary>
     public static void Esitle()
     {
@@ -88,8 +91,8 @@ public static class Izleyici
                 var exe = Path.Combine(Veri.Uygulama, "helpers", "DeckHost", "DeckHost.exe");
                 if (!File.Exists(exe)) return;
                 var q = J.Tam(a["x"], out var x) && J.Tam(a["y"], out var y) ? $"?x={x.ToString(CultureInfo.InvariantCulture)}&y={y.ToString(CultureInfo.InvariantCulture)}" : "";
-                var adres = $"http://127.0.0.1:{Uclar.Port}/widget.html{q}#token={Uclar.Anahtar}";
-                try { surec = Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, ArgumentList = { Environment.ProcessId.ToString(CultureInfo.InvariantCulture), adres, "widget", Veri.Klasor } }); }
+                var adres = $"http://127.0.0.1:{Uclar.Port}/widget.html{q}";
+                try { surec = Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, Environment = { ["TABLETDECK_ANAHTAR"] = Uclar.Anahtar }, ArgumentList = { Environment.ProcessId.ToString(CultureInfo.InvariantCulture), adres, "widget", Veri.Klasor } }); }
                 catch (System.ComponentModel.Win32Exception) { surec = null; }
             }
             else if (!iste && surec is { HasExited: false } p)

@@ -39,6 +39,11 @@ sealed class SahteSunucu : IAsyncDisposable
             if (EskiSunucu) return Results.NotFound(); var g = (JsonObject)(await JsonNode.ParseAsync(c.Request.Body))!; Sifreler.Add(g);
             return uc == "yenile" && (string?)g["code"] != "AB2C-D3EF" ? Results.Json(new { error = "Kod yanlış ya da süresi geçmiş." }, statusCode: 400) : Results.Json(new { ok = true });
         });
+        _a.MapGet("/api/hesap/oturumlar", (HttpContext c) => EskiSunucu ? Results.NotFound() : Results.Json(new { list = new[] { new { id = "a", bu = true, tarayici = c.Request.Headers.UserAgent.ToString() } } }));
+        _a.MapPost("/api/hesap/kapat", async (HttpContext c) => (string?)(await JsonNode.ParseAsync(c.Request.Body))!["password"] switch
+        {
+            "dogru-parola" => Results.Json(new { ok = true }), "cok" => Results.Json(new { error = "Çok sayıda hatalı deneme yapıldı; 15 dakika sonra tekrar deneyin." }, statusCode: 401), _ => Results.Json(new { error = "Parola hatalı." }, statusCode: 400),
+        });
         _a.MapPost("/api/hesap/cikis", () => Results.Json(new { ok = true }));
         _a.MapGet("/api/yedek", () => Results.Json(new { yedekler = Yedekler.Select((y, i) => new { id = i + 1, sha256 = (string?)y["sha256"] }) }));
         _a.MapPost("/api/yedek", async (HttpContext c) => { Yedekler.Add((JsonObject)(await JsonNode.ParseAsync(c.Request.Body))!); return Results.Json(new { ok = true, id = Yedekler.Count, ayni = false }); });
@@ -83,6 +88,15 @@ public class YedekTestleri(TestDb db) : IAsyncLifetime
         var d = await Al("/api/yedek"); Assert.False((bool)d["bagli"]!); Assert.False((bool)d["otomatik"]!); Assert.False(await SunucuYedek.AdimAsync()); Assert.Empty(s.Istekler);
         await Gonder("/api/yedek/simdi", new { }, 400); await Gonder("/api/yedek/baglan", new { adres = "http://192.168.1.4:49754", username = "a", password = "b" }, 400); Assert.Empty(s.Istekler);
         await Baglan(); await s.Kapat(); var h = await Gonder("/api/yedek/simdi", new { }, 400); Assert.Contains("ulaşılamadı", (string?)h["error"]); await Al("/api/status"); Assert.True((bool)(await Al("/api/yedek"))["bagli"]!);
+    }
+
+    [Fact]
+    public async Task Hesap_silinince_oturum_gider_deneme_siniri_oturumu_dusurmez_eski_sunucu_anlasilir()
+    {
+        await Baglan(); Assert.StartsWith("TabletDeck (Windows; ", (string?)(await Al("/api/yedek/oturumlar"))["list"]![0]!["tarayici"]);
+        s.EskiSunucu = true; Assert.Contains("güncellenmesi", (string?)(await Al("/api/yedek/oturumlar", 400))["error"]);
+        foreach (var p in new[] { "", "yanlis", "cok" }) { await Gonder("/api/yedek/hesap-sil", new { password = p }, 400); Assert.True((bool)(await Al("/api/yedek"))["bagli"]!); }
+        var d = await Gonder("/api/yedek/hesap-sil", new { password = "dogru-parola" }); Assert.False((bool)d["bagli"]!); Assert.Equal(s.Adres, (string?)d["adres"]); Assert.False(File.Exists(Path.Combine(db.Klasor, "sunucu-oturum.dpapi")));
     }
 
     [Fact]

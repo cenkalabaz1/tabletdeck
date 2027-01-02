@@ -11,7 +11,8 @@ namespace Alachem.TabletDeck;
 public static partial class Parola
 {
     public const string Yontem = "scrypt:32768:8:1";
-    static readonly HashSet<string> Zayif = ["123456789012", "parola123456", "sifre1234567", "qwertyuiopas", "alachem12345", "111111111111", "password1234"];
+    /// <summary>Uzunluğu kolay doldurulan parçalar (uygulama adları dahil). Bunlar çıkınca geriye 3 harf bile kalmıyorsa parola reddedilir; kurallar: denetim/STANDART.md S1, S2.</summary>
+    static readonly string[] Kolay = ["missingbrick", "tabletdeck", "alachemin", "bricklab", "alachem", "qwertyuiop", "qwerty", "asdfghjkl", "asdfgh", "zxcvbnm", "password", "iloveyou", "welcome", "letmein", "football", "galatasaray", "fenerbahce", "besiktas", "trabzonspor", "parola", "sifre", "şifre", "merhaba", "istanbul", "ankara", "turkiye", "türkiye", "admin", "yonetici", "test", "deneme", "abcdefgh", "1234567890", "0987654321", "123456", "1234"];
 
     static string Hex(byte[] b) => Convert.ToHexStringLower(b);
     static string Ana(string parola, string tuz) => Hex(Scrypt.Turet(Encoding.UTF8.GetBytes(parola), Encoding.UTF8.GetBytes(tuz), 32768, 8, 1, 64));
@@ -55,12 +56,14 @@ public static partial class Parola
         return s;
     }
 
+    static bool KolayMi(string k) { var kalan = Kolay.Aggregate(k, (a, b) => a.Replace(b, "")); return kalan != k && kalan.Count(char.IsLetter) < 3; }
+
     public static string Kural(string? parola, string kullaniciAdi = "")
     {
         var p = parola ?? "";
-        if (p.Length is < 12 or > 256) throw new KimlikHatasi("Parola 12–256 karakter olmalı.");
+        if (p.Length is < 15 or > 256) throw new KimlikHatasi("Parola 15–256 karakter olmalı.");
         var k = p.ToLowerInvariant();
-        if (Zayif.Contains(k) || (kullaniciAdi.Length > 0 && k.Contains(kullaniciAdi)) || p.Distinct().Count() < 5)
+        if (KolayMi(k) || (kullaniciAdi.Length > 0 && k.Contains(kullaniciAdi)) || p.Distinct().Count() < 5)
             throw new KimlikHatasi("Parola çok kolay tahmin edilir; kullanıcı adını içermesin, farklı karakterler kullanın.");
         return p;
     }

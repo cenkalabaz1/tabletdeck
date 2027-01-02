@@ -62,6 +62,19 @@ public class WebTestleri(TestDb db) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Eslestirme_anahtari_yenilenince_eskisi_gecmez()
+    {
+        try
+        {
+            var yeni = J.S((await Gonder(Istemci(), "/api/pair-yenile", new { }))["token"])!;
+            Assert.NotEqual(TestDb.Anahtar, yeni); Assert.Equal(yeni, File.ReadAllText(Veri.Yol("pairing.key")));
+            await Al(Istemci(), "/api/status", HttpStatusCode.Unauthorized);
+            Assert.DoesNotContain(TestDb.Anahtar, (await Al(Istemci(yeni), "/api/pair")).ToJsonString());
+        }
+        finally { File.WriteAllText(Veri.Yol("pairing.key"), TestDb.Anahtar); Uclar.AnahtarHazirla(); }
+    }
+
+    [Fact]
     public async Task Ozgun_guvenlik_basliklari_ve_gzip()
     {
         var c = Istemci();
@@ -197,8 +210,8 @@ public class WebTestleri(TestDb db) : IAsyncLifetime
         var a = Istemci();
         await Al(a, "/api/hesap/veri", HttpStatusCode.Unauthorized);                       // girişsiz yok
         await Al(Istemci(null), "/api/hesap/veri", HttpStatusCode.Unauthorized);           // eşleştirme anahtarı da gerekli
-        await Gonder(a, "/api/hesap/kayit", new { username = "ali", name = "Ali", password = "Deneme-Parola-2026!" }, HttpStatusCode.BadRequest);   // yasal onay yok
-        Assert.Equal("etkin", J.S((await Gonder(a, "/api/hesap/kayit", new { username = "ali", name = "Ali", password = "Deneme-Parola-2026!", consent = Uclar.YasalSurum }))["status"]));
+        await Gonder(a, "/api/hesap/kayit", new { username = "ali", name = "Ali", password = "Mavi-Kapi-7-Bulut" }, HttpStatusCode.BadRequest);   // yasal onay yok
+        Assert.Equal("etkin", J.S((await Gonder(a, "/api/hesap/kayit", new { username = "ali", name = "Ali", password = "Mavi-Kapi-7-Bulut", consent = Uclar.YasalSurum }))["status"]));
         Assert.Null((await Al(a, "/api/hesap/veri"))["data"]);
 
         var veri = new { view = new { theme = "light", accent = "rose" }, slots = new[] { "steam" }, note = "Not", tasks = new[] { new { id = "1", text = "İş", done = false } },
@@ -222,8 +235,8 @@ public class WebTestleri(TestDb db) : IAsyncLifetime
 
         // İkinci kişi onaysız, hemen kullanıcı olarak açılır; kendi (boş) kaydını görür.
         var b = Istemci();
-        Assert.Equal("etkin", J.S((await Gonder(b, "/api/hesap/kayit", new { username = "ayse", name = "Ayşe", password = "Deneme-Parola-2026!", consent = Uclar.YasalSurum }))["status"]));
-        await Gonder(b, "/api/hesap/giris", new { username = "ayse", password = "Deneme-Parola-2026!", remember = true });
+        Assert.Equal("etkin", J.S((await Gonder(b, "/api/hesap/kayit", new { username = "ayse", name = "Ayşe", password = "Mavi-Kapi-7-Bulut", consent = Uclar.YasalSurum }))["status"]));
+        await Gonder(b, "/api/hesap/giris", new { username = "ayse", password = "Mavi-Kapi-7-Bulut", remember = true });
         Assert.Null((await Al(b, "/api/hesap/veri"))["data"]);
         await Gonder(b, "/api/hesap/veri", new { data = new { note = "Ayşe" }, knownHash = (string?)null });
 
@@ -232,7 +245,7 @@ public class WebTestleri(TestDb db) : IAsyncLifetime
         Assert.Null((await Al(a, "/api/hesap/veri"))["data"]);
         Assert.Equal("Ayşe", J.S((await Al(b, "/api/hesap/veri"))["data"]!["note"]));
         await Gonder(b, "/api/hesap/veri/hesabi-kapat", new { password = "yanlis-parola-123" }, HttpStatusCode.BadRequest);
-        await Gonder(b, "/api/hesap/veri/hesabi-kapat", new { password = "Deneme-Parola-2026!" });
+        await Gonder(b, "/api/hesap/veri/hesabi-kapat", new { password = "Mavi-Kapi-7-Bulut" });
         Assert.Null(HesapVerisi.Kayit("ayse")); Assert.Empty(await db.Sorgu("SELECT hesap_id FROM deck.hesap_verisi"));
         await Al(b, "/api/hesap/veri", HttpStatusCode.Unauthorized);
     }

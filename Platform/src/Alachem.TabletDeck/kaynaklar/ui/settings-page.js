@@ -3,7 +3,7 @@
 import{state,el,button,field,input,select,icon,api,widget,config,notify,safe,dialog,THEMES,$,$$}from'./core.js';
 import{views}from'./dialogs.js';
 import{renderers}from'./renderers.js';
-import{isRunning}from'./core.js';
+import{isRunning,ham,dilDugme,DIL,cevir}from'./core.js';
 
 const SECTIONS=[
   ['gorunum','Görünüm','sun','Tema, renk ve pano düzeni'],
@@ -26,7 +26,7 @@ function applyTheme(tone,accent){const r=document.documentElement;r.dataset.them
 
 function gorunum(){
   const view=structuredClone(state.view);
-  const theme=select([['dark','Koyu'],['black','Siyah (tam karanlık)'],['light','Açık'],['system','Cihazın temasını izle']],view.theme);
+  const theme=select([['dark','Koyu'],['black','Siyah (tam karanlık)'],['light',DIL==='en'?'Light':'Açık'],['system','Cihazın temasını izle']],view.theme);
   const density=select([['comfortable','Ferah'],['compact','Sıkı']],view.density);
   const columns=select([['auto','İçeriğe göre'],['1','Tek sütun'],['2','İki sütun']],view.columns);
   const backdrop=select([['live','Canlı (renkler yavaşça kayar)'],['plain','Sade']],view.backdrop==='plain'?'plain':'live');
@@ -46,7 +46,9 @@ function gorunum(){
     localStorage.setItem('deck-greeting',name.value.slice(0,40));state.renderLayout();notify('Ayarlar kaydedildi.');
   },'check','primary');
   const undo=click('Vazgeç',()=>{draw('gorunum');applyTheme(state.view.theme,state.view.accent);document.documentElement.dataset.backdrop=state.view.backdrop==='plain'?'plain':'live';},'','secondary');
+  const dil=el('div','','dil-satiri');dil.append(el('span','Yazılar bu cihazda seçtiğin dilde görünür.','hint'),dilDugme());
   return[
+    panel('Dil','',dil),
     panel('Tema','Renk ve görünüm PC ile iPad arasında saklanır. Seçtiğin tema hemen önizlenir; kalıcı olması için Kaydet.',field('Alachem koleksiyonu · '+THEMES.length+' görünüm',gallery),field('Görünüm',theme),field('Vurgu rengi',palette),field('Arka plan',backdrop,'Canlı arka planda renkler müzik çalarken albüm kapağından, çalmıyorken günün saatinden gelir.')),
     panel('Pano','',field('Sana nasıl seslenelim?',name),field('Hava durumu için şehir',city),el('p','Panonun üstündeki karşılama satırında görünür. Boş bırakırsan hava durumu alınmaz; girersen Open-Meteo’dan 30 dakikada bir çekilir.','hint'),field('Kart yoğunluğu',density),field('Pano düzeni',columns),checkRow(economical,'Ekonomik mod','Ekranda görünmeyen kartlar sorgu yapmaz.')),
     row(save,undo),
@@ -55,7 +57,7 @@ function gorunum(){
 // ===== Oyun modu: kapatılacak uygulamalar ve oyuna özel profiller =====
 async function oyunAyari(govde){const r=await api('game-mode',govde);state.live.gameMode=r;return r;}
 function kapatilacakPenceresi(){const{body:g}=dialog('Oyunda kapatılacak uygulamalar','Oyun modu açılınca bu uygulamalar kapatılır, oyun bitince yeniden açılır. Önce normal kapatılır; 5 saniyede kapanmazsa zorla kapatılır, kaydedilmemiş iş kaybolabilir.');
-  const liste=el('div','','oyun-liste'),ciz=()=>{const l=state.live.gameMode?.settings?.closeList||[];liste.replaceChildren(...(l.length?l.map(ad=>{const c=el('span','','oyun-etiket');c.append(el('b',ad));const x=button('Kaldır','','close','icon-button');x.onclick=safe(async()=>{await oyunAyari({closeList:l.filter(y=>y!==ad)});ciz();});c.append(x);return c;}):[el('p','Henüz uygulama yok. Aşağıdan ekle.','hint')]));};
+  const liste=el('div','','oyun-liste'),ciz=()=>{const l=state.live.gameMode?.settings?.closeList||[];liste.replaceChildren(...(l.length?l.map(ad=>{const c=el('span','','oyun-etiket');c.append(ham(el('b',ad)));const x=button('Kaldır','','close','icon-button');x.onclick=safe(async()=>{await oyunAyari({closeList:l.filter(y=>y!==ad)});ciz();});c.append(x);return c;}):[el('p','Henüz uygulama yok. Aşağıdan ekle.','hint')]));};
   const sec=select([['','Çalışan uygulamalardan seç…']],''),elle=input('','text','ya da süreç adı yaz: chrome, discord…');elle.maxLength=80;const ekle=button('Ekle','','plus','primary');
   ekle.onclick=safe(async()=>{const ad=(elle.value||sec.value).trim().replace(/\.exe$/i,'').toLowerCase();if(!ad)return;const l=state.live.gameMode?.settings?.closeList||[];if(!l.includes(ad))await oyunAyari({closeList:[...l,ad]});elle.value='';sec.value='';ciz();});
   api('processes').then(r=>{for(const a of(r.apps||[]).filter(a=>a.windows?.length).sort((x,y)=>x.name.localeCompare(y.name,'tr'))){const o=el('option',a.name);o.value=a.name;sec.append(o);}}).catch(()=>{});
@@ -98,7 +100,7 @@ function hesap(){
   const me=state.account?.me;
   const info=el('div','','settings-account');
   const av=el('span',(me?.name||me?.username||'?').trim().charAt(0).toLocaleUpperCase('tr-TR'),'deck-avatar big');
-  const t=el('div');t.append(el('b',me?me.name:'Giriş yapılmadı'),el('small',me?'@'+me.username:'Hesap isteğe bağlıdır. Giriş yaparsan kişiselleştirmen hesabına kaydedilir; PC panelinde ve iPad’de aynı hesapla geri gelir.'));
+  const t=el('div');t.append(me?ham(el('b',me.name)):el('b','Giriş yapılmadı'),el('small',me?'@'+me.username:'Hesap isteğe bağlıdır. Giriş yaparsan kişiselleştirmen hesabına kaydedilir; PC panelinde ve iPad’de aynı hesapla geri gelir.'));
   info.append(av,t);
   return[panel('Hesap','',info,row(click(me?'Hesabı yönet':'Giriş yap veya kayıt ol',()=>views.account(),'user','primary')))];
 }
@@ -201,7 +203,7 @@ function yedek(){
     const gonder=button(kod?'Şifreyi değiştir':'İstek gönder','','','primary'),geriDon=click('Geri',()=>bagla({...d,kullanici:kim.value.trim()}));gonder.type='submit';geriDon.type='button';
     const alan=(ad,tur,oto,uzun)=>{const g=input('',tur);g.autocomplete=oto;g.maxLength=uzun;g.required=true;g.spellcheck=false;return[field(ad,g),g];};
     const[kodAlani,kodu]=alan('Kod','text','one-time-code',20),[yeniAlani,yeni]=alan('Yeni şifre','password','new-password',256),[tekrarAlani,tekrar]=alan('Yeni şifre (tekrar)','password','new-password',256);
-    kodu.placeholder='XXXX-XXXX';kodu.className='kod';yeni.placeholder='En az 12 karakter';
+    kodu.placeholder='XXXX-XXXX';kodu.className='kod';yeni.placeholder='En az 15 karakter';
     f.onsubmit=async e=>{e.preventDefault();yaz('');const username=kim.value.trim();
       if(kod&&yeni.value!==tekrar.value)return yaz('Şifreler aynı değil.',true);
       gonder.disabled=true;try{
@@ -213,18 +215,51 @@ function yedek(){
     n.replaceChildren(panel('Şifremi unuttum',kod?'Yöneticinin verdiği kodu ve yeni şifreni yaz. Kod 30 dakika geçerlidir.':'Kullanıcı adını yaz. Yöneticin sana 30 dakika geçerli bir kod verecek.',f));(kod&&kim.value?kodu:kim).focus();
   };
   const bagla=(d,ileti='')=>{
+    const kod=input('','text','6 hane ya da yedek kod'),kodAlani=field('Doğrulama kodu',kod);kod.autocomplete='one-time-code';kod.maxLength=20;kod.spellcheck=false;kodAlani.hidden=true;
     const adres=input(d.adres||'','text','https://ad.ağ.ts.net:49754'),kim=input(d.kullanici||'','text',''),parola=input('','password','');adres.spellcheck=false;kim.autocomplete='username';parola.autocomplete='current-password';
-    n.replaceChildren(panel('Sunucu hesabı ve yedek',ANLAT,field('Sunucu adresi',adres),field('Kullanıcı adı',kim),field('Parola',parola),...(ileti?[el('p',ileti,'yedek-tamam')]:[]),el('p',d.sonHata||'Hesap sunucuda açılır. Parola saklanmaz; oturum bu Windows hesabına bağlı şifreli tutulur.','hint'),
-      row(click('Bağlan',async()=>{const p=parola.value;parola.value='';ciz(await api('yedek/baglan',{adres:adres.value.trim(),username:kim.value.trim(),password:p}));},'','primary'),
+    n.replaceChildren(panel('Sunucu hesabı ve yedek',ANLAT,field('Sunucu adresi',adres),field('Kullanıcı adı',kim),field('Parola',parola),kodAlani,...(ileti?[el('p',ileti,'yedek-tamam')]:[]),el('p',d.sonHata||'Hesap sunucuda açılır. Parola saklanmaz; oturum bu Windows hesabına bağlı şifreli tutulur.','hint'),
+      row(click('Bağlan',async()=>{const r=await api('yedek/baglan',{adres:adres.value.trim(),username:kim.value.trim(),password:parola.value,code:kod.value});
+          if(r.kod){kodAlani.hidden=false;kod.focus();return notify(r.ileti);}parola.value='';ciz(r);},'','primary'),
         click('Şifremi unuttum',()=>{if(!adres.value.trim()){adres.focus();throw Error('Önce sunucu adresini yaz.');}sifre({...d,adres:adres.value.trim(),kullanici:kim.value.trim()},false);},'','sifre-unuttum'))),...yereller(d));
+  };
+  // Sunucu hesabı: açık oturumlar, parola, verilerimi indir, hesabı sil
+  const hesabim=ciz=>{
+    const bolum=(ad,...ic)=>{const x=el('details','','account-close');x.append(el('summary',ad),...ic);return x;};
+    const parolaAlani=tur=>{const p=input('','password');p.autocomplete=tur;p.maxLength=256;return p;};
+    const liste=el('div','','yedek-liste'),hepsi=click('Diğerlerini kapat',async()=>goster(await api('yedek/oturum-kapat',{id:''}).then(()=>api('yedek/oturumlar'))));
+    const goster=r=>{hepsi.hidden=r.list.length<2;liste.replaceChildren(...r.list.map(o=>{
+      const s=el('div','','yedek-satir'),t=el('span'),pc=/; ([^)]+)\)/.exec(/^TabletDeck/.test(o.tarayici||'')?o.tarayici:'')?.[1];
+      t.append(pc?ham(el('b',pc)):el('b','Bilinmeyen cihaz'),ham(el('small',tarih(Date.parse(o.son_kullanim)/1000)+(o.ip?' · '+o.ip:''))));
+      s.append(t,o.bu?el('small','Bu bilgisayar'):click('Kapat',async()=>{await api('yedek/oturum-kapat',{id:o.id});goster(await api('yedek/oturumlar'));}));return s;}));};
+    const oturum=bolum('Açık oturumlar',el('p','Tanımadığın cihaz varsa kapat ve parolanı değiştir.','hint'),liste,row(hepsi));hepsi.hidden=true;
+    oturum.ontoggle=()=>{if(oturum.open)api('yedek/oturumlar').then(goster).catch(e=>liste.replaceChildren(el('p',e.message,'hint')));};
+    const eski=parolaAlani('current-password'),yeni=parolaAlani('new-password'),yeni2=parolaAlani('new-password'),sil=parolaAlani('current-password');
+    // İki adımlı giriş: kapalıysa parola → karekod ve ilk kod → yedek kodlar, açıksa kapatma
+    const iki=bolum('İki adımlı giriş'),ikiKutu=el('div'),ikiKod=()=>{const k=input('','text','6 hane ya da yedek kod');k.autocomplete='one-time-code';k.maxLength=20;k.spellcheck=false;return k;},tekKod=t=>{const x=ham(el('pre',t));x.style.cssText='user-select:all;white-space:pre-wrap;line-height:1.7';return x;};iki.append(ikiKutu);
+    const ikiCiz=kalan=>{const p=parolaAlani('current-password'),k=ikiKod();
+      if(kalan!==null)return ikiKutu.replaceChildren(el('p',`Açık. Kalan yedek kod: ${kalan}`,'hint'),field('Parolan',p),field('Doğrulama kodu',k),row(click('Kapat',async()=>{await api('yedek/iki-adim/kapat',{password:p.value,code:k.value});notify('İki adımlı giriş kapandı.');ikiCiz(null);})));
+      ikiKutu.replaceChildren(el('p','Girişte parolandan sonra telefonundaki doğrulama uygulamasının kodu da sorulur. Google Authenticator, Microsoft Authenticator gibi bir uygulama yeter.','hint'),field('Parolan',p),row(click('Devam',async()=>{
+        const b=await api('yedek/iki-adim/baslat',{password:p.value}),kare=document.importNode(new DOMParser().parseFromString(b.qr,'image/svg+xml').documentElement,true);kare.style.cssText='display:block;width:200px;height:200px;border-radius:8px;stroke:none';
+        ikiKutu.replaceChildren(el('p','Karekodu doğrulama uygulamanla okut. Okutamıyorsan anahtarı elle yaz:','hint'),kare,tekKod(b.secret.match(/.{4}/g).join(' ')),field('Doğrulama kodu',k),row(click('Etkinleştir',async()=>{
+          const kodlar=(await api('yedek/iki-adim/ac',{code:k.value})).codes.join('\n');
+          ikiKutu.replaceChildren(el('p','Yedek kodların: telefonun yanında yoksa bunlarla girersin. Her biri bir kez geçer. Şimdi sakla, bir daha gösterilmez.','hint'),tekKod(kodlar),row(click('Dosyaya kaydet',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([kodlar],{type:'text/plain'}));a.download='tabletdeck-yedek-kodlar.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);})));},'','primary')));k.focus();})));};
+    iki.ontoggle=()=>{if(iki.open)api('yedek/iki-adim').then(r=>ikiCiz(r.kalan)).catch(e=>ikiKutu.replaceChildren(el('p',e.message,'hint')));};
+    return panel('Sunucu hesabım','Yalnız sunucudaki hesabını etkiler; TabletDeck hesapsız da çalışır.',oturum,iki,
+      bolum('Parolayı değiştir',field('Şimdiki parola',eski),field('Yeni parola (en az 15 karakter)',yeni),field('Yeni parola, yeniden',yeni2),row(click('Parolayı değiştir',async()=>{
+        if(yeni.value!==yeni2.value)throw Error('Parolalar aynı değil.');
+        await api('yedek/parola',{current:eski.value,password:yeni.value});eski.value=yeni.value=yeni2.value='';notify('Parola değişti; diğer oturumlar kapatıldı.');}))),
+      bolum('Verilerim ve hesabı silme',el('p','Sunucudaki hesap bilgilerin, oturumların ve yedeklerin tek dosyada iner.','hint'),row(click('Verilerimi indir',async()=>{
+        const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(await api('yedek/verilerim'),null,2)],{type:'application/json'}));a.download='tabletdeck-verilerim.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);})),
+        el('p','Hesabını silersen hesabın ve sunucudaki bütün yedeklerin kalıcı olarak silinir; bu bilgisayardaki ayarların kalır. Bu işlem geri alınamaz.','hint'),field('Parolan',sil),row(click('Hesabımı sil',async()=>{
+        if(!confirm('Hesabın ve sunucudaki verin silinsin mi? Bu işlem geri alınamaz.'))return;const d=await api('yedek/hesap-sil',{password:sil.value});notify('Hesap silindi.');ciz(d);}))));
   };
   const ciz=d=>{
     if(!d.bagli)return bagla(d);
     const oto=input('','checkbox');oto.checked=d.otomatik;oto.onchange=safe(async()=>{ciz(await api('yedek/otomatik',{enabled:oto.checked}));});
     const son=el('p',`Son yedek: ${tarih(d.sonYedek)}`),liste=el('div','','yedek-liste'),sunucu=el('p','','hint');liste.append(el('p','Yükleniyor…','hint'));
-    n.replaceChildren(panel('Sunucu hesabı ve yedek',ANLAT,el('p',`${d.kullanici} · ${d.adres}`,'yedek-adres'),son,...(d.sonHata?[el('p',d.sonHata,'yedek-hata')]:[]),checkRow(oto,'Günde bir kendiliğinden yedekle','TabletDeck açıkken çalışır.'),
+    n.replaceChildren(panel('Sunucu hesabı ve yedek',ANLAT,ham(el('p',`${d.kullanici} · ${d.adres}`,'yedek-adres')),son,...(d.sonHata?[el('p',d.sonHata,'yedek-hata')]:[]),checkRow(oto,'Günde bir kendiliğinden yedekle','TabletDeck açıkken çalışır.'),
       row(click('Şimdi yedekle',async()=>{const r=await api('yedek/simdi',{});notify(r.ayni?'Son yedekten beri değişiklik yok.':'Yedek alındı.');ciz(await api('yedek'));},'','primary'),click('Bağlantıyı kes',async()=>ciz(await api('yedek/cik',{})))),sunucu),
-      panel('Sunucudaki yedekler','Son 30 yedek durur.',liste),...yereller(d));
+      panel('Sunucudaki yedekler','Son 30 yedek durur.',liste),hesabim(ciz),...yereller(d));
     api('yedek/liste').then(r=>liste.replaceChildren(...(r.yedekler.length?r.yedekler.map(y=>{const s=el('div','','yedek-satir'),t=el('span');t.append(el('b',tarih(Date.parse(y.zaman)/1000)),el('small',`${y.bilgisayar} · sürüm ${y.surum} · ${boy(y.boy)}`));
       s.append(t,row(click('Geri yükle',()=>geri({id:y.id})),click('Sil',async()=>{if(!confirm('Bu yedek sunucudan silinsin mi? Geri alınamaz.'))return;await api('yedek/sil',{id:y.id});ciz(await api('yedek'));})));return s;}):[el('p','Henüz yedek yok.','hint')]))).catch(e=>liste.replaceChildren(el('p',e.message,'hint')));
     // Yalnız sunucunun yöneticisine: sunucunun kendi yeni sürümü

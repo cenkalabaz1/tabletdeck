@@ -146,6 +146,7 @@ public static partial class SunucuYedek
     public static async Task<JsonObject> AlAsync(string yol) => yol switch
     {
         "/api/yedek" => Durum(), "/api/yedek/liste" => await SunucuBaglantisi.CagirAsync(HttpMethod.Get, "/api/yedek"),
+        "/api/yedek/oturumlar" => await SunucuBaglantisi.CagirAsync(HttpMethod.Get, "/api/hesap/oturumlar"), "/api/yedek/iki-adim" => await SunucuBaglantisi.CagirAsync(HttpMethod.Get, "/api/hesap/iki-adim"), "/api/yedek/verilerim" => await SunucuBaglantisi.CagirAsync(HttpMethod.Get, "/api/hesap/verilerim"),
         // Sunucunun kendi yeni sürümü (yalnız yöneticiye)
         "/api/yedek/depo" => await SunucuBaglantisi.CagirAsync(HttpMethod.Get, "/api/depo"), _ => throw new DeckHatasi("Bilinmeyen yedek işlemi"),
     };
@@ -154,10 +155,15 @@ public static partial class SunucuYedek
     {
         switch (yol)
         {
-            case "/api/yedek/baglan": await SunucuBaglantisi.GirisAsync(J.S(g["adres"]), J.S(g["username"]), J.S(g["password"]), yerelHesap); return Durum();
+            case "/api/yedek/baglan": return await SunucuBaglantisi.GirisAsync(J.S(g["adres"]), J.S(g["username"]), J.S(g["password"]), yerelHesap, J.S(g["code"])) is { } kod ? new JsonObject { ["kod"] = true, ["ileti"] = kod } : Durum();
             case "/api/yedek/sifre-unuttum": await SunucuBaglantisi.SifreUnuttumAsync(J.S(g["adres"]), J.S(g["username"])); return new JsonObject { ["ok"] = true };
             case "/api/yedek/sifre-yenile": await SunucuBaglantisi.SifreYenileAsync(J.S(g["adres"]), J.S(g["username"]), J.S(g["code"]), J.S(g["password"])); return new JsonObject { ["ok"] = true };
             case "/api/yedek/cik": await SunucuBaglantisi.CikisAsync(); return Durum();
+            case "/api/yedek/oturum-kapat": return await SunucuBaglantisi.CagirAsync(HttpMethod.Post, "/api/hesap/oturumlar/kapat", new JsonObject { ["id"] = J.S(g["id"]) });
+            case "/api/yedek/parola": return await SunucuBaglantisi.CagirAsync(HttpMethod.Post, "/api/hesap/parola", new JsonObject { ["current"] = J.S(g["current"]), ["new"] = J.S(g["password"]) });
+            case "/api/yedek/iki-adim/baslat" or "/api/yedek/iki-adim/ac" or "/api/yedek/iki-adim/kapat":
+                return await SunucuBaglantisi.CagirAsync(HttpMethod.Post, "/api/hesap" + yol["/api/yedek".Length..], new JsonObject { ["password"] = J.S(g["password"]), ["code"] = J.S(g["code"]) });
+            case "/api/yedek/hesap-sil": await SunucuBaglantisi.HesapSilAsync(J.S(g["password"])); return Durum();
             case "/api/yedek/otomatik":
                 if (!J.Mantik(g["enabled"])) throw new DeckHatasi("Geçersiz seçim."); var acik = J.Dogru(g["enabled"]);
                 SunucuBaglantisi.AyarYaz(a => a["otomatik"] = acik); return Durum();

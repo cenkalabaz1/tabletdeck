@@ -13,7 +13,7 @@ public class KimlikTestleri(TestDb db) : IDisposable
     readonly List<Veritabani> havuzlar = [];
     public void Dispose() => havuzlar.ForEach(v => v.Dispose());
 
-    const string P = "Deneme-Parola-41!";
+    const string P = "Mavi-Kapi-7-Bulut";
     /// <summary>Her çağrı ayrı kapıdır: veritabanı kilidi tek başına denenir.</summary>
     DeckKimlik Yeni() { var v = new Veritabani(DeckOrtam.Dsn(db.Ad)); havuzlar.Add(v); return new(v, Uclar.YasalSurum); }
     async Task<Hesap> Ac(DeckKimlik k, string ad, bool yonetici)

@@ -401,7 +401,12 @@ public static class SesStudyosu
                 var iz = Convert.ToHexString(SHA256.HashData(veri)).ToLowerInvariant();
                 if (iz != MotorSha256) throw new DeckHatasi("İndirilen dosya doğrulanamadı; kurulmadı.");
                 await File.WriteAllBytesAsync(hedef, veri);
-                Process.Start(new ProcessStartInfo(hedef) { UseShellExecute = true });   // kurulum kendi yönetici iznini ister
+                // Dosya okumaya açık tutulur: kurulum başlayana kadar başka program değiştiremez
+                using (var tut = new FileStream(hedef, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    if (Convert.ToHexString(SHA256.HashData(tut)).ToLowerInvariant() != MotorSha256) throw new DeckHatasi("İndirilen dosya doğrulanamadı; kurulmadı.");
+                    Process.Start(new ProcessStartInfo(hedef) { UseShellExecute = true });   // kurulum kendi yönetici iznini ister
+                }
                 kurulum = new JsonObject { ["state"] = "launched", ["message"] = "Kurulum açıldı. Kurulumun sonunda kullandığın ses aygıtını işaretle, sonra bilgisayarı yeniden başlat." };
             }
             catch (Exception e) { kurulum = new JsonObject { ["state"] = "error", ["message"] = e is DeckHatasi ? e.Message : "İndirme başarısız: " + J.Kisalt(e.Message, 120) }; }

@@ -4,12 +4,12 @@
    SURUM değişirse yeni kayıtlar yeni sürümü onaylar (sunucudaki Uclar.YasalSurum ile aynı olmalı). */
 (() => {
   'use strict';
-  const SURUM = '2027-01-01';
+  const SURUM = '2027-01-02';
   const SIRKET = {
-    unvan: 'ALACHEM Biyoteknoloji ve Endüstriyel Limited Şirketi',
-    kisa: 'ALACHEM Biyoteknoloji ve Endüstriyel Ltd. Şti.',
+    unvan: 'ALACHEM Biyoteknoloji ve Endüstriyel Ürünler Limited Şirketi',
+    kisa: 'ALACHEM Biyoteknoloji ve Endüstriyel Ürünler Ltd. Şti.',
     marka: 'ALACHEM',
-    adres: '',          // merkez / tebligat adresi
+    adres: 'Reşatbey Mah. Stadyum Cad. Kervansaray Apartmanı No: 51 A, Seyhan / Adana',
     mersis: '',         // MERSİS numarası
     vergiDairesi: '',   // vergi dairesi
     vergiNo: '',        // vergi kimlik numarası
@@ -30,26 +30,26 @@
     SIRKET.kep && `kayıtlı elektronik posta ile <b>${e(SIRKET.kep)}</b> adresine`,
     SIRKET.eposta && `sistemimizde kayıtlı e-posta adresinizden <b>${e(SIRKET.eposta)}</b> adresine`,
   ].filter(Boolean);
-  const siteda = ad => SIRKET.web ? `${e(SIRKET.marka)} web sitesindeki <a href="${e(SIRKET.web)}" target="_blank" rel="noopener">${ad}</a>` : `${e(SIRKET.marka)} kurumsal web sitesindeki <b>${ad}</b>`;
   const basvuruCumlesi = (P) => {
     const y = iletisimYollari();
     const yedek = P.basvuru || 'kullandığınız uygulamanın yöneticisi aracılığıyla şirketimize';
-    return y.length ? `${y.join('; ')} ya da güvenli elektronik imza veya mobil imza ile` : yedek;
+    return y.length ? y.join(' ya da ') : yedek;
   };
 
   // ------------------------------------------------------------------ hesap altyapıları
   const HESAP = P => ({
     veriler: [
       '<b>Kimlik ve iletişim:</b> kullanıcı adı, ad soyad; isteğe bağlı e-posta ve telefon.',
-      '<b>Hesap güvenliği:</b> parolanın geri döndürülemez özeti (scrypt), oturum anahtarının özeti, giriş denemeleri.',
+      '<b>Hesap güvenliği:</b> parolanın geri döndürülemez özeti (scrypt), oturum anahtarının özeti, giriş denemeleri; iki adımlı girişi açarsanız şifreli doğrulama anahtarı ve yedek kodların özeti (kapatınca silinir).',
       '<b>İşlem güvenliği:</b> IP adresi, tarayıcı bilgisi, oturum açılış ve son kullanım zamanı, denetim kaydı (giriş, kayıt, yasal metin onayı, hesap işlemleri).',
     ],
     envanter: [
-      ['Hesap ve profil (kullanıcı adı, ad, e-posta, telefon, tercihler)', `ALACHEM sunucusu, yalnız bu uygulamaya ayrılmış veritabanı`, 'Hesap kapatılana kadar. Kapatınca e-posta, telefon, profil ve tercihler silinir; kullanıcı adı ve ad denetim kayıtlarıyla birlikte ispat amacıyla saklanır.'],
-      ['Oturumlar (anahtar özeti, IP, tarayıcı)', 'Aynı', '12 saat ("girişi hatırla" seçilirse 30 gün); 2 saat hareketsizlikte sona erer (hatırlanan oturum hariç).'],
+      ['Hesap ve profil (kullanıcı adı, ad, e-posta, telefon, tercihler)', `ALACHEM sunucusu, yalnız bu uygulamaya ayrılmış veritabanı`, 'Siz hesabınızı silene kadar. Silince hesap, oturumlar, denetim kayıtları ve sunucudaki yedekleriniz kalıcı olarak silinir.'],
+      ['Oturumlar (anahtar özeti, IP, tarayıcı ya da bilgisayar adı)', 'Aynı', '12 saat ("girişi hatırla" seçilirse 30 gün); 2 saat hareketsizlikte sona erer (hatırlanan oturum hariç). Kaydı, bittikten 30 gün sonra silinir.'],
+      ['Şifre yenileme istekleri (kodun kendisi yazılmaz)', 'Aynı', '30 gün.'],
       ['Giriş denemeleri', 'Aynı', '1 gün.'],
-      ['Denetim kaydı ve yasal metin onayı', 'Aynı', 'Güvenlik ve ispat amacıyla zamanaşımı süreleri boyunca.'],
-      ['Veritabanı yedekleri', 'Sunucu diski, erişimi kısıtlı yedek klasörü', 'Yönetici silene kadar.'],
+      ['Denetim kaydı ve yasal metin onayı', 'Aynı', '2 yıl; hesabınızı silerseniz hemen.'],
+      ['Veritabanı yedekleri', 'Sunucu diski, erişimi kısıtlı yedek klasörü', 'Son 14 yedek durur, eskisi kendiliğinden silinir. Hesabınızı silseniz de veriniz bu yedeklerde bir süre kalabilir.'],
     ],
     depolama: [
         [`${e(P.kod)}_oturum`, 'Zorunlu çerez (HttpOnly, SameSite=Strict)', 'Giriş yaptığınızı tanımak', 'Tarayıcı kapanınca; "girişi hatırla" ile 30 gün'],
@@ -75,11 +75,12 @@
       amaclar: ['kontrol paneli, uzaktan kumanda ve oyuncu araçlarının sunulması', 'ayarlarınızın ve panel verinizin saklanması', 'giriş yaptıysanız kişiselleştirmenizin hesabınıza kaydedilmesi ve PC panelinde ya da tablette geri getirilmesi', 'hata bildirimlerinin değerlendirilmesi'],
       envanter: [
         ['Panel belgeleri (ayarlar, notlar, görevler vb.)', 'Yalnız bilgisayarınız (Veriler\\belgeler.json)', 'Siz silene kadar.'],
-        ['Hesaptaki kişiselleştirme (yalnız giriş yaptıysanız)', 'Yalnız bilgisayarınız (Veriler\\hesap-verisi.json); sunucuya yedeklemeyi açtıysanız kendi sunucunuz', 'Her değişiklikte üzerine yazılır; siz silene veya hesabınızı kapatana kadar.'],
+        ['Hesaptaki kişiselleştirme (yalnız giriş yaptıysanız)', 'Yalnız bilgisayarınız (Veriler\\hesap-verisi.json); sunucuya yedeklemeyi açtıysanız kendi sunucunuz', 'Her değişiklikte üzerine yazılır; siz silene veya hesabınızı silene kadar.'],
         ['Güncelleme paketleri (yalnız siz indirirseniz)', 'Yalnız bilgisayarınız (Veriler\\updates)', 'Kişisel veri içermez; yeni paket eskisinin yerine geçer.'],
-        ['Yerel bilgi dosyaları (tarama, sensör, trafik, oyun durumu, eşleştirme anahtarı)', 'Yalnız bilgisayarınız', 'Uygulama kaldırılana veya siz silene kadar; çoğu sürekli güncellenir.'],
+        ['Ağ trafiği geçmişi (yalnız ağ izleyicisini kurduysanız): uygulama adı, bağlandığı adresler, miktar', 'Yalnız bilgisayarınız', 'Dakikalık 3 gün, adresler 120 gün, uyarılar 180 gün, saatlik toplam 400 gün; süresi dolan kendiliğinden silinir.'],
+        ['Yerel bilgi dosyaları (tarama, sensör, oyun durumu, eşleştirme anahtarı)', 'Yalnız bilgisayarınız', 'Uygulama kaldırılana veya siz silene kadar; çoğu sürekli güncellenir.'],
         ['Bağlantı durumu (yalnız sunucuya giriş yaptıysanız)', 'TabletDeck sunucusu', 'Beş dakikada bir üzerine yazılır; hesap kapanınca silinir.'],
-        ['Hata bildirimi', 'Masaüstündeki rapor dosyası ve denetim kaydı', 'Siz silene kadar; denetim kaydı zamanaşımı süreleri boyunca.'],
+        ['Hata bildirimi', 'Masaüstündeki rapor dosyası ve denetim kaydı', 'Siz silene kadar; denetim kaydı 2 yıl.'],
       ],
       depolama: [
         ['deck-token', 'Oturum depolaması', 'Tablet eşleştirmesi', 'Sekme kapanınca'],
@@ -123,21 +124,34 @@ ${liste([
   'hesabın oluşturulması, kimlik doğrulama ve hesap yönetimi',
   ...(P.amaclar || []),
   'bilgi güvenliğinin sağlanması; yetkisiz erişim ve kötüye kullanımın önlenmesi (giriş deneme sınırı, denetim kaydı)',
-  'hataların giderilmesi ve hizmetin geliştirilmesi',
+  'hataların giderilmesi',
   'hukuki yükümlülüklerin yerine getirilmesi, yetkili kurumların taleplerinin karşılanması ve olası uyuşmazlıklarda delil olarak kullanılması',
 ])}
-<h2>4. Hukuki sebepler</h2>
-<p>Kişisel verileriniz KVKK m.5/2 kapsamında; ${P.kanuni ? '<b>(a)</b> kanunlarda açıkça öngörülmesi (ticari ve mali kayıtların saklanması), ' : ''}<b>(c)</b> bir sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması (${P.ic ? 'iş ilişkisi ve şirket içi hizmet' : 'uygulama hizmeti'}), <b>(ç)</b> veri sorumlusunun hukuki yükümlülüğünü yerine getirebilmesi, <b>(e)</b> bir hakkın tesisi, kullanılması veya korunması ve <b>(f)</b> temel hak ve özgürlüklerinize zarar vermemek kaydıyla meşru menfaat (bilgi güvenliği, hata giderme, iş süreçlerinin izlenebilirliği) hukuki sebeplerine dayanılarak işlenir. Açık rızanıza dayanan bir işleme yapılmaz.</p>
+<h2>4. Hangi veri, hangi amaçla, hangi hukuki sebeple</h2>
+${tablo(['Veri', 'Amaç', 'Hukuki sebep (KVKK m.5/2)'], [
+  ['Kullanıcı adı, ad soyad, parola özeti; verdiyseniz e-posta ve telefon', 'hesabınızı açmak, kimliğinizi doğrulamak, size ulaşmak', '(c) sözleşmenin kurulması ve ifası'],
+  ['Hesaptaki kişiselleştirme, panel yedeği ve bağlantı durumu', 'panelinizi saklamak ve geri getirmek, bağlantının çalıştığını göstermek', '(c) sözleşmenin ifası'],
+  ['IP adresi, tarayıcı ya da bilgisayar adı, oturumlar, giriş denemeleri', 'hesabınızı ve sistemi yetkisiz erişimden korumak', '(f) meşru menfaat: bilgi güvenliği'],
+  ['Denetim kaydı, yasal metin onayı', 'yapılan işlemi ve onayı ispatlamak', '(e) bir hakkın tesisi, kullanılması veya korunması'],
+  ['Hata bildiriminde yazdıklarınız', 'sorunu incelemek ve gidermek', '(f) meşru menfaat: hizmetin çalışır tutulması'],
+  ['Yetkili kurumun kanuna dayanarak istediği kayıt', 'kanuni yükümlülüğü yerine getirmek', '(ç) hukuki yükümlülük'],
+])}
+<p>Açık rızanıza dayanan bir işleme yapılmaz. Ad ve kullanıcı adı olmadan hesap açılamaz; e-posta ve telefon isteğe bağlıdır. Hakkınızda yalnız otomatik sistemlerle alınan bir karar yoktur.</p>
 <h2>5. Toplama yöntemi</h2>
-<p>Veriler; hesap ve kayıt formları ile Uygulamaya girdiğiniz bilgiler, yüklediğiniz dosyalar ve bağlantı sırasında otomatik oluşan kayıtlar (IP adresi, tarayıcı bilgisi, işlem zamanları) aracılığıyla, tamamen veya kısmen otomatik yollarla elektronik ortamda toplanır.</p>
+<p>Veriler; hesap ve kayıt formları ile Uygulamaya girdiğiniz bilgiler, yüklediğiniz dosyalar ve bağlantı sırasında otomatik oluşan kayıtlar (IP adresi, tarayıcı bilgisi, işlem zamanları) aracılığıyla, tamamen veya kısmen otomatik yollarla, elektronik ortamda ve 4. bölümdeki hukuki sebeplere dayanılarak toplanır.</p>
 <h2>6. Aktarım</h2>
-<p>Kişisel verileriniz satılmaz; reklam, pazarlama veya profil çıkarma amacıyla paylaşılmaz. Veriler ${m}'in kendi yönettiği sunucularda tutulur. Kanuni zorunluluk hâlinde yetkili kamu kurum ve kuruluşlarına, hukuki uyuşmazlıklarda yargı mercilerine ve hukuk danışmanlarına, KVKK m.8 ve m.9'daki şartlara uygun olarak aktarılabilir.</p>
-<p>${disHizmet}${yurtdisi ? ' Yurt dışındaki hizmetlere yapılan bağlantılarda KVKK m.9 hükümlerine uyulur; kimlik ve iletişim verileriniz yurt dışına aktarılmaz.' : ''}</p>
+<p>Kişisel verileriniz satılmaz; reklam, pazarlama veya profil çıkarma amacıyla paylaşılmaz. Veriler ${m}'in kendi yönettiği sunucuda tutulur ve KVKK m.8 uyarınca yalnız şu hâllerde aktarılır:</p>
+${liste(['<b>Yetkili kamu kurumları ve yargı mercileri:</b> kanunun zorunlu kıldığı talebi karşılamak için, istenen kayıtla sınırlı olarak.', '<b>Hukuk danışmanı:</b> bir uyuşmazlıkta hakkın korunması için, uyuşmazlığın gerektirdiği kayıtla sınırlı olarak.'])}
+<p>${disHizmet}${yurtdisi ? ' Adınız, e-postanız, telefonunuz ve parolanız yurt dışındaki bu hizmetlere gönderilmez.' : ''}</p>
 <h2>7. Saklama süresi</h2>
-<p>Veriler, işleme amacının gerektirdiği ve ilgili mevzuatta öngörülen süre kadar saklanır; süre bitince ${siteda("Saklama ve imha politikası")}na göre silinir, yok edilir veya anonim hâle getirilir. Kayıt bazında süreler <b>Gizlilik ve çerezler</b> bölümündedir.</p>
+<p>Her kaydın süresi <b>Gizlilik ve çerezler</b> bölümündeki tabloda yazar. Süre bitince veya siz hesabınızı silince kayıt silinir; yedeklerdeki kopya yedeğin süresi dolunca silinir.</p>
 <h2>8. KVKK m.11 kapsamındaki haklarınız</h2>
-<p>Şirketimize başvurarak kişisel verilerinizin işlenip işlenmediğini öğrenme, işlenmişse bilgi talep etme, işlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme, yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme, eksik veya yanlış işlenmişse düzeltilmesini isteme, KVKK m.7 çerçevesinde silinmesini veya yok edilmesini isteme, bu işlemlerin aktarıldığı üçüncü kişilere bildirilmesini isteme, münhasıran otomatik sistemlerle analiz edilmesi sonucu aleyhinize bir sonuç çıkmasına itiraz etme ve kanuna aykırı işleme nedeniyle zarara uğramanız hâlinde zararın giderilmesini talep etme haklarına sahipsiniz.</p>
-<p>Başvurunuzu Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ'e uygun olarak ${basvuruCumlesi(P)} iletebilirsiniz (${siteda('başvuru formu')}nu kullanabilirsiniz). Başvurular niteliğine göre en kısa sürede ve en geç 30 gün içinde ücretsiz sonuçlandırılır; işlemin ayrıca bir maliyet gerektirmesi hâlinde Kişisel Verileri Koruma Kurulunca belirlenen tarifedeki ücret alınabilir.${P.hesap === 'kisisel' ? (P.masaustu ? ' Hesabınızı Uygulamadaki <b>Ayarlar → Hesap</b> bölümünden kendiniz kapatabilirsiniz; profil bilgilerinizin düzeltilmesini yukarıdaki yolla isteyebilirsiniz.' : ' Profil bilgilerinizi <b>Hesabım</b> sayfasından kendiniz düzeltebilir, hesabınızı aynı sayfadan kapatabilirsiniz.') : ''}</p>`,
+<p>Şirketimize başvurarak;</p>
+${liste(['kişisel veri işlenip işlenmediğini öğrenme,', 'kişisel verileriniz işlenmişse buna ilişkin bilgi talep etme,', 'kişisel verilerin işlenme amacını ve bunların amacına uygun kullanılıp kullanılmadığını öğrenme,', 'yurt içinde veya yurt dışında kişisel verilerin aktarıldığı üçüncü kişileri bilme,', 'kişisel verilerin eksik veya yanlış işlenmiş olması hâlinde bunların düzeltilmesini isteme,', 'KVKK m.7\'de öngörülen şartlar çerçevesinde kişisel verilerin silinmesini veya yok edilmesini isteme,', 'düzeltme, silme ve yok etme işlemlerinin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme,', 'işlenen verilerin münhasıran otomatik sistemler vasıtasıyla analiz edilmesi suretiyle aleyhinize bir sonucun ortaya çıkmasına itiraz etme,', 'kişisel verilerin kanuna aykırı olarak işlenmesi sebebiyle zarara uğramanız hâlinde zararın giderilmesini talep etme'])}
+<p>haklarına sahipsiniz.</p>
+<h2>9. Başvuru</h2>
+<p>Verilerinizi <b>Ayarlar → Sunucu hesabı ve yedek</b> bölümünden kendiniz indirebilir ve hesabınızı silebilirsiniz. Diğer istekleriniz için Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ'e uygun olarak ${basvuruCumlesi(P)} başvurabilirsiniz. Başvuruda ad soyad, T.C. kimlik numarası (yabancılar için uyruk ve pasaport numarası), tebligat adresi, varsa e-posta ve telefon ile istek konusu bulunur; yazılı başvuru imzalanır.</p>
+<p>Başvurunuz en kısa sürede ve en geç 30 gün içinde ücretsiz sonuçlandırılır; işlemin ayrıca bir maliyeti gerektirmesi hâlinde Kişisel Verileri Koruma Kurulunca belirlenen tarifedeki ücret alınabilir. Başvurunuz reddedilir, yanıt yetersiz bulunur veya süresinde yanıt verilmezse, yanıtı öğrendiğiniz tarihten itibaren 30 ve her hâlde başvuru tarihinden itibaren 60 gün içinde Kurula şikâyette bulunabilirsiniz.</p>`,
       },
       {
         id: 'gizlilik', baslik: 'Gizlilik ve çerezler', ozet: 'Ne tutulur, ne kadar süre',
@@ -151,8 +165,7 @@ ${tablo(['Ad', 'Tür', 'Amaç', 'Süre'], [...(P.hesapDepolama || H.depolama), .
 <h2>Dış hizmetler</h2>
 ${P.ucuncu?.length ? `${tablo(['Hizmet', 'Ne zaman', 'Gönderilen', 'Konum'], P.ucuncu)}
 <p>Bu hizmetlere kimlik veya iletişim bilginiz gönderilmez (e-posta bildirimi gibi işlevin kendisi gerektirmedikçe).</p>`
-    : `<p>${ad} kişisel veri gönderen bir dış hizmete bağlanmaz.</p>`}
-<p>Genel gizlilik ilkelerimiz, bilgi güvenliği tedbirlerimiz ve saklama-imha politikamız ${siteda('Yasal bilgiler')} sayfasında yayımlanır.</p>`,
+    : `<p>${ad} kişisel veri gönderen bir dış hizmete bağlanmaz.</p>`}`,
       },
       {
         id: 'kosullar', baslik: 'Kullanım koşulları', ozet: 'Kullanıcı sözleşmesi',
@@ -179,7 +192,7 @@ ${liste([
 <h2>6. Fikri mülkiyet</h2>
 <p>Uygulamanın yazılımı, arayüzü, metinleri ve markası ${m}'e aittir. Girdiğiniz verilerin hakları size veya ilgili hak sahibine aittir; ${m} bunları yalnız hizmeti sunmak için işler. Ayrıntı: <b>Lisanslar</b>.</p>
 <h2>7. Hesabın kapatılması</h2>
-<p>Hesabınızı dilediğiniz zaman Hesabım sayfasından kapatabilirsiniz. Bu koşulların ihlali hâlinde ${m} hesabı askıya alabilir veya kapatabilir. Kapatma sonrası verilerin akıbeti <b>Gizlilik ve çerezler</b> bölümünde açıklanmıştır.</p>
+<p>Sunucu hesabınızı dilediğiniz zaman Ayarlar › Sunucu hesabı ve yedek bölümünden kalıcı olarak silebilirsiniz. Bu koşulların ihlali hâlinde ${m} hesabı askıya alabilir veya kapatabilir. Kapatma sonrası verilerin akıbeti <b>Gizlilik ve çerezler</b> bölümünde açıklanmıştır.</p>
 <h2>8. Uygulanacak hukuk</h2>
 <p>Bu koşullar Türkiye Cumhuriyeti kanunlarına tabidir. Uyuşmazlıklarda ${m}'in merkezinin bulunduğu yer mahkemeleri ve icra daireleri yetkilidir; tüketici sıfatıyla hareket eden kullanıcıların 6502 sayılı Kanun'dan doğan hakları saklıdır.</p>
 <h2>9. Değişiklik</h2>
@@ -211,6 +224,7 @@ ${tablo(['Bileşen', 'Lisans'], P.lisanslar || [['.NET ve ASP.NET Core (Microsof
   /** Sekmeli görünüm: sekmeKap ve metinKap içine çizer. Döner: göster(id). */
   function ciz(sekmeKap, metinKap, ilk) {
     const dugmeler = new Map();
+    metinKap.translate = false; metinKap.lang = 'tr';   // yasal metnin kendisi Türkçedir, arayüz dili değişse de çevrilmez
     function goster(id) {
       const b = bolumler.find(x => x.id === (ESKI[id] || id)) || bolumler[0];
       for (const [k, d] of dugmeler) { d.setAttribute('aria-selected', String(k === b.id)); d.tabIndex = k === b.id ? 0 : -1; }

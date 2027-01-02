@@ -26,7 +26,7 @@ sealed class DropWindow : Form
 
     public DropWindow(int parent, Uri address, string folder)
     {
-        this.parent = parent; this.address = address; this.folder = folder;
+        this.parent = parent; this.address = address; this.folder = folder; Dil.Kur(folder);
         var q = System.Web.HttpUtility.ParseQueryString(address.Query)["side"];
         side = q is "left" or "top" ? q : "right";
         Text = "TabletDeck hızlı panel"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true;
@@ -99,7 +99,7 @@ sealed class DropWindow : Form
                 }
                 catch { }
             };
-            core.NavigationCompleted += (_, _) => { ready = true; Bildir(); };
+            core.NavigationCompleted += (_, _) => { ready = true; Dil.Bildir(web); Bildir(); };
             core.ProcessFailed += (_, e) => { if (e.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited) BeginInvoke(Close); };   // boş pencere kalmasın; TabletDeck 5 sn içinde yeniden açar
             core.Navigate(address.ToString());
         }
@@ -127,6 +127,7 @@ sealed class DropWindow : Form
     void Tick()
     {
         try { if (Process.GetProcessById(parent).HasExited) { Close(); return; } } catch { Close(); return; }
+        if (Dil.Degisti()) Dil.Bildir(web);
         // Kısayol tuşu (sunucu drop-control.json yazar): paneli aç / kapat.
         try
         {

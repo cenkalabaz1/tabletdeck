@@ -18,6 +18,12 @@ public static partial class Katman
         ["memoryClock"] = ("VRAM frekans", "MHz"), ["vramUsed"] = ("VRAM", "GB"), ["fanPercent"] = ("GPU fan", "%"), ["cpu"] = ("CPU", "%"), ["cpuClockLive"] = ("CPU frekans", "MHz"),
         ["cpuTemperature"] = ("CPU sıcaklık", "°C"), ["cpuPower"] = ("CPU güç", "W"), ["ram"] = ("RAM", "%"), ["ramUsed"] = ("RAM kullanım", "GB"), ["latency"] = ("Render gecikmesi", "ms"),
     };
+    /// <summary>Oyun içi gösterge bu bilgisayarın diliyle yazar (DeckHost'un PC penceresinden yazdığı dil.json); kullanıcının verdiği adlar değişmez.</summary>
+    static readonly Dictionary<string, string> Ingilizce = new()
+    {
+        ["frameTime"] = "Frame time", ["fpsLow"] = "1% low", ["fpsLow01"] = "0.1% low", ["gpuClock"] = "GPU clock", ["temperature"] = "GPU temp", ["gpuPower"] = "GPU power draw", ["gpuVoltage"] = "GPU voltage",
+        ["memoryClock"] = "VRAM clock", ["cpuClockLive"] = "CPU clock", ["cpuTemperature"] = "CPU temp", ["cpuPower"] = "CPU power draw", ["ramUsed"] = "RAM used", ["latency"] = "Render latency",
+    };
     public static JsonObject Varsayilan() => new()
     {
         ["enabled"] = false, ["size"] = 14, ["opacity"] = 60, ["color"] = "#E8EEF8", ["background"] = "#0F1116", ["corner"] = "top-right", ["monitor"] = -1, ["layout"] = "compact",
@@ -94,7 +100,7 @@ public static partial class Katman
 
     public static JsonArray OlcuSatirlari(JsonObject config, JsonObject veri)
     {
-        var satirlar = new JsonArray(); var etiketler = J.Nesne(config["labels"]);
+        var satirlar = new JsonArray(); var etiketler = J.Nesne(config["labels"]); bool en = J.S(Veri.OkuNesne("dil.json")["dil"]) == "en";
         foreach (var k in J.Metinler(config["metrics"]))
         {
             if (!Olculer.TryGetValue(k, out var tanim)) continue;
@@ -108,7 +114,7 @@ public static partial class Katman
                 deger = PyYuvarla(sayi, basamak) + (tanim.Birim.Length > 0 ? " " + tanim.Birim : "");
             }
             else deger = "—";
-            satirlar.Add(new JsonObject { ["key"] = k, ["label"] = etiketler.ContainsKey(k) ? etiketler[k]!.DeepClone() : tanim.Ad, ["value"] = deger, ["customLabel"] = etiketler.ContainsKey(k) });
+            satirlar.Add(new JsonObject { ["key"] = k, ["label"] = etiketler.ContainsKey(k) ? etiketler[k]!.DeepClone() : en && Ingilizce.TryGetValue(k, out var ad) ? ad : tanim.Ad, ["value"] = deger, ["customLabel"] = etiketler.ContainsKey(k) });
         }
         return satirlar;
     }
@@ -264,6 +270,14 @@ public static class Masaustu
 
     public static JsonObject Anlik() => new() { ["mode"] = kip, ["startup"] = BaslangicAcik(), ["autoRemote"] = OtoUzak, ["closeAction"] = KapatmaDavranisi, ["dropPanel"] = Cekmece.Istendi, ["dropSide"] = Cekmece.Yan, ["dropOpen"] = Cekmece.Acik, ["native"] = Veri.OkuNesne("desktop-status.json") };
 
+    /// <summary>Eşleştirme anahtarı değişti: pencere yenisiyle yeniden açılır.</summary>
+    public static void Yenile()
+    {
+        lock (Kilit) { if (surec is not { HasExited: false }) return; try { surec.Kill(); surec.WaitForExit(3000); } catch { } surec = null; }
+        PanelAc(Uclar.PanelAdresi);
+    }
+
+    /// <summary>adres anahtarsızdır: anahtar komut satırında görünmesin diye ortam değişkeniyle verilir.</summary>
     public static bool PanelAc(string adres, bool arkaPlan = false, string? gorunum = null)
     {
         if (!arkaPlan) Kapanis.Uyan();
@@ -275,7 +289,7 @@ public static class Masaustu
             if (!File.Exists(exe)) return false;
             try
             {
-                surec = Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, ArgumentList = { Environment.ProcessId.ToString(CultureInfo.InvariantCulture), adres, arkaPlan ? "background" : "visible", Veri.Klasor } });
+                surec = Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, Environment = { ["TABLETDECK_ANAHTAR"] = Uclar.Anahtar }, ArgumentList = { Environment.ProcessId.ToString(CultureInfo.InvariantCulture), adres, arkaPlan ? "background" : "visible", Veri.Klasor } });
                 return true;
             }
             catch (System.ComponentModel.Win32Exception) { Veri.Yaz("desktop-status.json", new JsonObject { ["native"] = false, ["error"] = "Masaüstü penceresi başlatılamadı" }); }

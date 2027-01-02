@@ -1,4 +1,4 @@
-import{THEMES,MODULES,appIcon,api,button,dialog,el,field,icon,input,notify,safe,select,state,widget}from'./core.js';
+import{dilDugme,ham,THEMES,MODULES,appIcon,api,button,dialog,el,field,icon,input,notify,safe,select,state,widget}from'./core.js';
 
 const steps=['Başlangıç','Görünüm','Favoriler','Modüller'];
 const presets={
@@ -116,7 +116,7 @@ export function showOnboarding(){
     logo.src='/icon.svg';logo.alt='';
     const copy=el('div');
     copy.append(el('h2','Hoş geldin'),el('p','Görünümü, favorilerini ve kullanacağın modülleri seç.','hint'));
-    intro.append(logo,copy);
+    intro.append(logo,copy,dilDugme());
     inspection=el('section','','setup-inspection');
     panel.append(intro,inspection);
     renderInspection();
@@ -183,7 +183,7 @@ export function showOnboarding(){
           draft.slots=check.checked?[...draft.slots,item.id]:draft.slots.filter(id=>id!==item.id);
           updateSelection();
         };
-        label.append(appIcon(item),el('span',item.name),check);
+        label.append(appIcon(item),ham(el('span',item.name)),check);
         list.append(label);
       }
       if(!found.length)list.append(el('p','Uygulama bulunamadı.','hint'));

@@ -75,6 +75,7 @@ public static partial class SunucuBaglantisi
     static HttpRequestMessage Istek(HttpMethod m, string adres, string yol, JsonObject? govde = null, string? oturum = null)
     {
         var r = new HttpRequestMessage(m, adres + yol); r.Headers.Add("X-TabletDeck", "1");
+        r.Headers.TryAddWithoutValidation("User-Agent", "TabletDeck (Windows; " + new string([.. Environment.MachineName.Where(char.IsAsciiLetterOrDigit)]) + ")");   // açık oturumlar listesinde cihazın adı
         if (oturum is not null) r.Headers.Add("Cookie", CerezAdi(adres) + "=" + oturum);
         if (govde is not null) r.Content = new StringContent(govde.ToJsonString(J.Yaz), Encoding.UTF8, "application/json");
         return r;
@@ -88,7 +89,7 @@ public static partial class SunucuBaglantisi
         {
             var y = await Http.SendAsync(istek, HttpCompletionOption.ResponseHeadersRead, sure.Token);
             // Önceki sunucu sürümünde bu uçlar yoktur
-            if (y.StatusCode == HttpStatusCode.NotFound && istek.RequestUri!.AbsolutePath.StartsWith("/api/sifre/", StringComparison.Ordinal)) { y.Dispose(); throw new DeckHatasi("Sunucunun güncellenmesi gerekiyor."); }
+            if (y.StatusCode == HttpStatusCode.NotFound && istek.RequestUri!.AbsolutePath is var u && (u.StartsWith("/api/sifre/", StringComparison.Ordinal) || u.StartsWith("/api/hesap/", StringComparison.Ordinal))) { y.Dispose(); throw new DeckHatasi("Sunucunun güncellenmesi gerekiyor."); }
             var metin = await y.Content.ReadAsStringAsync(sure.Token); JsonObject? v = null; try { v = JsonNode.Parse(metin) as JsonObject; } catch (JsonException) { }
             return v is null ? throw new DeckHatasi($"Bu adresteki TabletDeck sunucusu yanıt vermiyor ({(int)y.StatusCode}).") : (y, v);
         }
@@ -102,6 +103,8 @@ public static partial class SunucuBaglantisi
         var (y, v) = await YollaAsync(Istek(m, adres, yol, govde, o));
         using (y)
         {
+            // Parolası yeniden sorulan işlemde deneme sınırı da 401 döner; oturum bitmemiştir
+            if (y.StatusCode == HttpStatusCode.Unauthorized && J.S(v["error"]) is { } s && s.StartsWith("Çok sayıda", StringComparison.Ordinal)) throw new DeckHatasi(s);
             if (y.StatusCode == HttpStatusCode.Unauthorized) { OturumSil(); throw new DeckHatasi("Sunucudaki oturumun bitti. Yeniden giriş yap."); }
             return y.IsSuccessStatusCode ? v : throw new DeckHatasi(J.S(v["error"]) ?? $"Sunucu işlemi yapmadı ({(int)y.StatusCode}).");
         }
@@ -117,13 +120,15 @@ public static partial class SunucuBaglantisi
         return (int)y.StatusCode;
     }
 
-    public static async Task GirisAsync(string? adresYazisi, string? kullanici, string? parola, string? yerelHesap)
+    /// <summary>Girer ve null döner; iki adımlı giriş kodu gerekiyorsa girmez, sunucunun iletisini döndürür.</summary>
+    public static async Task<string?> GirisAsync(string? adresYazisi, string? kullanici, string? parola, string? yerelHesap, string? kod = null)
     {
         var adres = AdresCoz(adresYazisi) ?? throw new DeckHatasi(Kural);
         if (string.IsNullOrWhiteSpace(kullanici) || string.IsNullOrEmpty(parola)) throw new DeckHatasi("Kullanıcı adı ve parola gerekli.");
-        var (y, v) = await YollaAsync(Istek(HttpMethod.Post, adres, "/api/hesap/giris", new JsonObject { ["username"] = kullanici.Trim(), ["password"] = parola, ["remember"] = true }));
+        var (y, v) = await YollaAsync(Istek(HttpMethod.Post, adres, "/api/hesap/giris", new JsonObject { ["username"] = kullanici.Trim(), ["password"] = parola, ["remember"] = true, ["code"] = string.IsNullOrWhiteSpace(kod) ? null : kod.Trim() }));
         using (y)
         {
+            if (!y.IsSuccessStatusCode && v["kod"] is JsonValue k && k.TryGetValue<bool>(out var iste) && iste) return J.S(v["error"]) ?? "Doğrulama kodunu yaz.";
             if (!y.IsSuccessStatusCode) throw new DeckHatasi(J.S(v["error"]) ?? $"Giriş yapılamadı ({(int)y.StatusCode}).");
             var on = CerezAdi(adres) + "=";
             var o = y.Headers.TryGetValues("Set-Cookie", out var l) ? l.FirstOrDefault(x => x.StartsWith(on, StringComparison.Ordinal))?[on.Length..].Split(';')[0] : null;
@@ -134,6 +139,7 @@ public static partial class SunucuBaglantisi
             bagli = true;
             File.WriteAllBytes(Veri.Yol(OturumDosyasi), ProtectedData.Protect(Encoding.UTF8.GetBytes(adres + "\n" + o), Baglam, DataProtectionScope.CurrentUser));
         }
+        return null;
     }
 
     // ---- Şifremi unuttum: oturumsuz; kod ve şifre yazılmaz, saklanmaz
@@ -149,6 +155,14 @@ public static partial class SunucuBaglantisi
         if (string.IsNullOrWhiteSpace(kullanici)) throw new DeckHatasi("Kullanıcı adı gerekli.");
         govde["username"] = kullanici.Trim(); var (y, v) = await YollaAsync(Istek(HttpMethod.Post, adres, "/api/sifre/" + uc, govde));
         using (y) if (!y.IsSuccessStatusCode) throw new DeckHatasi(J.S(v["error"]) ?? $"Sunucu işlemi yapmadı ({(int)y.StatusCode}).");
+    }
+
+    /// <summary>Sunucudaki hesabı ve bütün verisini siler; bu bilgisayardaki ayarlar kalır.</summary>
+    public static async Task HesapSilAsync(string? parola)
+    {
+        if (string.IsNullOrEmpty(parola)) throw new DeckHatasi("Parolanı yaz.");
+        await CagirAsync(HttpMethod.Post, "/api/hesap/kapat", new JsonObject { ["password"] = parola });
+        OturumSil(); bagli = false; AyarYaz(a => { var adres = J.S(a["adres"]); a.Clear(); a["adres"] = adres; });
     }
 
     /// <summary>Oturumu sunucuda da kapatmayı dener; sunucu kapalıysa buradaki yine silinir.</summary>

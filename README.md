@@ -41,7 +41,7 @@ Panel 8765 numaralı kapıda çalışır. iPad, paneldeki **iPad eşleştir** ba
 
 ## Kurulum
 
-1. [Son sürümden](../../releases/latest) `TabletDeck-Kur-<sürüm>.exe` dosyasını indir, çalıştır. Yönetici izni istemez, .NET içindedir.
+1. [Son sürümden](../../releases/latest) `TabletDeck-Kur-<sürüm>.exe` dosyasını indir, çalıştır. Program Files'a kurulur; Windows bir kez yönetici izni ister. .NET içindedir.
 2. Başlat menüsünden aç.
 3. iPad ya da tablet için **iPad eşleştir**'e bas. İkisi aynı ağda olmalı.
 

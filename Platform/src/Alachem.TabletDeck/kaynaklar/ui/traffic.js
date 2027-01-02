@@ -1,6 +1,6 @@
 // Ağ trafiği: ALACHEM ağ izleyicisinin kartı ve ayrıntılı penceresi (GlassWire'ın yerine).
 // Veriyi PC'deki yönetici yardımcısı toplar (uygulama başına indirme/yükleme, siteler, oturumlar); bu modül yalnız gösterir ve istek gönderir.
-import{state,el,button,empty,select,input,field,fmt,bytes,icon,api,dialog,notify,safe}from'./core.js';
+import{state,el,button,empty,select,input,field,fmt,bytes,icon,api,dialog,notify,safe,ham}from'./core.js';
 
 const PERIODS=[['1','Son 1 saat'],['24','Son 24 saat'],['168','Son 7 gün'],['720','Son 30 gün']];
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
@@ -62,7 +62,7 @@ export function trafficCard(n){
   const list=el('div','','net-now');list.append(el('h3','Şu an ağı kullananlar'));
   const apps=(t.apps||[]).filter(a=>a.down+a.up>0).slice(0,5),top=Math.max(1,...apps.map(a=>a.down+a.up));
   for(const a of apps){const r=el('div','','net-app'),txt=el('div'),bar=el('div','','net-bar'),i=el('i');i.style.width=((a.down+a.up)/top*100)+'%';bar.append(i);
-    txt.append(el('strong',a.name),el('small',`↓ ${speed(a.down)} · ↑ ${speed(a.up)}${a.connections?' · '+a.connections+' bağlantı':''}`),bar);r.append(badge(a.name),txt);list.append(r);}
+    txt.append(ham(el('strong',a.name)),el('small',`↓ ${speed(a.down)} · ↑ ${speed(a.up)}${a.connections?' · '+a.connections+' bağlantı':''}`),bar);r.append(badge(a.name),txt);list.append(r);}
   if(!apps.length)list.append(el('p','Şu an ağ kullanan uygulama yok.','hint'));
   n.append(list);
   if(t.todayTop?.length)n.append(el('p','Bugün en çok: '+t.todayTop.map(x=>x.name+' '+bytes(x.bytes)).join(' · '),'hint'));
@@ -104,7 +104,7 @@ export async function trafficView(opts={}){
     const r=el('button','','net-row'+(a.blocked?' blocked':'')),txt=el('div','','net-row-text'),bar=el('div','','net-bar'),i=el('i'),j=el('i','','u');
     i.style.width=(a.down/mx*100)+'%';j.style.width=(a.up/mx*100)+'%';bar.append(i,j);
     const freq=a.sessions!=null?a.sessions+' oturum':a.days+' gün';
-    txt.append(el('strong',a.name),el('small',compact?`${minutes(a.activeMinutes)} aktif · ${freq}`:`${minutes(a.activeMinutes)} aktif · ${freq} · son ${ago(a.last)}`),bar);
+    txt.append(ham(el('strong',a.name)),el('small',compact?`${minutes(a.activeMinutes)} aktif · ${freq}`:`${minutes(a.activeMinutes)} aktif · ${freq} · son ${ago(a.last)}`),bar);
     const val=el('div','','net-row-val');val.append(el('strong',bytes(a.down+a.up)),el('small',`↓ ${bytes(a.down)} · ↑ ${bytes(a.up)}`));
     r.append(badge(a.name),txt,val);if(a.blocked)r.append(el('span','Engelli','net-chip danger'));
     r.onclick=()=>{detail=a.id;draw();};return r;
@@ -124,14 +124,14 @@ export async function trafficView(opts={}){
     const s=el('div','','stats');const m=(l,v,k)=>{const x=el('div','','metric '+k);x.append(el('span',l),el('strong',v));return x;};s.append(m('İndirme',speed(t.down),'net-d'),m('Yükleme',speed(t.up),'net-u'),m('Bağlantı',String((t.apps||[]).reduce((a,b)=>a+(b.connections||0),0)),''));
     const list=el('div','','net-rank'),mx=Math.max(1,...(t.apps||[]).map(a=>a.down+a.up));
     for(const a of t.apps||[]){const r=el('div','','net-row live'),txt=el('div','','net-row-text'),bar=el('div','','net-bar'),i=el('i'),j=el('i','','u');i.style.width=(a.down/mx*100)+'%';j.style.width=(a.up/mx*100)+'%';bar.append(i,j);
-      txt.append(el('strong',a.name),el('small',a.path),bar);const v=el('div','','net-row-val');v.append(el('strong','↓ '+speed(a.down)),el('small','↑ '+speed(a.up)+(a.connections?' · '+a.connections+' bağlantı':'')));r.append(badge(a.name),txt,v);list.append(r);}
+      txt.append(ham(el('strong',a.name)),ham(el('small',a.path)),bar);const v=el('div','','net-row-val');v.append(el('strong','↓ '+speed(a.down)),el('small','↑ '+speed(a.up)+(a.connections?' · '+a.connections+' bağlantı':'')));r.append(badge(a.name),txt,v);list.append(r);}
     if(!t.apps?.length)list.append(empty('Şu an ağ kullanan uygulama yok.','network'));
     content.replaceChildren(s,el('p','Her 2 saniyede yenilenir · son birkaç saniyede ağı kullanan ya da bağlantısı açık uygulamalar.','hint'),list);
   }
   async function hostsTab(){
     const r=await rep(),list=el('div','','net-rank'),mx=Math.max(1,...r.hosts.map(h=>h.down+h.up));
     for(const h of r.hosts){const row=el('div','','net-row'),txt=el('div','','net-row-text'),bar=el('div','','net-bar'),i=el('i'),j=el('i','','u');i.style.width=(h.down/mx*100)+'%';j.style.width=(h.up/mx*100)+'%';bar.append(i,j);
-      txt.append(el('strong',h.host),el('small',(h.lan?'Yerel ağ':'İnternet')+' · '+h.apps+' uygulama'),bar);const v=el('div','','net-row-val');v.append(el('strong',bytes(h.down+h.up)),el('small',`↓ ${bytes(h.down)} · ↑ ${bytes(h.up)}`));row.append(badge(h.host),txt,v);list.append(row);}
+      txt.append(ham(el('strong',h.host)),el('small',(h.lan?'Yerel ağ':'İnternet')+' · '+h.apps+' uygulama'),bar);const v=el('div','','net-row-val');v.append(el('strong',bytes(h.down+h.up)),el('small',`↓ ${bytes(h.down)} · ↑ ${bytes(h.up)}`));row.append(badge(h.host),txt,v);list.append(row);}
     if(!r.hosts.length)list.append(empty('Bu dönemde site kaydı yok.','network'));
     content.replaceChildren(el('p','Ad, Windows DNS çözümlemesinden alınır; bulunamazsa IP adresi gösterilir. Kayıtlar gün bazındadır.','hint'),list);
   }
@@ -145,7 +145,7 @@ export async function trafficView(opts={}){
   }
   async function appDetail(id){
     const a=await api(`traffic/app?id=${id}&hours=${period.value}`);if(!d.open)return;
-    const top=el('div','','net-detail-head'),txt=el('div');txt.append(el('h3',a.name),el('small',a.path));
+    const top=el('div','','net-detail-head'),txt=el('div');txt.append(ham(el('h3',a.name)),ham(el('small',a.path)));
     const back=button('Geri','','back','quiet small');back.onclick=()=>{detail=null;draw();};top.append(back,badge(a.name),txt);
     if(a.blocked)top.append(el('span','İnterneti kapalı','net-chip danger'));
     const s=el('div','','stats');const m=(l,v,k='')=>{const x=el('div','','metric '+k);x.append(el('span',l),el('strong',v));return x;};
@@ -154,7 +154,7 @@ export async function trafficView(opts={}){
     const sess=el('div','','net-sessions');for(const o of a.sessions.slice(0,12)){const r=el('div','','info-row'),st=new Date(o.start*1000);r.append(el('span',st.toLocaleString('tr-TR',{weekday:'short',hour:'2-digit',minute:'2-digit'})+' · '+minutes((o.end-o.start)/60)),el('strong',`↓ ${bytes(o.down)} · ↑ ${bytes(o.up)}`));sess.append(r);}
     if(!a.sessions.length)sess.append(el('p','Son 3 günde oturum yok.','hint'));
     const hosts=el('div','','net-rank'),hx=Math.max(1,...a.hosts.map(h=>h.down+h.up));
-    for(const h of a.hosts.slice(0,20)){const r=el('div','','net-row small'),tx=el('div','','net-row-text'),bar=el('div','','net-bar'),i=el('i'),j=el('i','','u');i.style.width=(h.down/hx*100)+'%';j.style.width=(h.up/hx*100)+'%';bar.append(i,j);tx.append(el('strong',h.host||h.ip),el('small',(h.host?h.ip+' · ':'')+(h.lan?'Yerel ağ':'İnternet')),bar);const v=el('div','','net-row-val');v.append(el('strong',bytes(h.down+h.up)));r.append(tx,v);hosts.append(r);}
+    for(const h of a.hosts.slice(0,20)){const r=el('div','','net-row small'),tx=el('div','','net-row-text'),bar=el('div','','net-bar'),i=el('i'),j=el('i','','u');i.style.width=(h.down/hx*100)+'%';j.style.width=(h.up/hx*100)+'%';bar.append(i,j);tx.append(ham(el('strong',h.host||h.ip)),el('small',(h.host?h.ip+' · ':'')+(h.lan?'Yerel ağ':'İnternet')),bar);const v=el('div','','net-row-val');v.append(el('strong',bytes(h.down+h.up)));r.append(tx,v);hosts.append(r);}
     if(!a.hosts.length)hosts.append(el('p','Bu dönemde site kaydı yok.','hint'));
     content.replaceChildren(top,s,timeline(a.series,a.bucket,120),month,el('h3','Ne zaman kullanıyor · son 30 gün'),heatmap(a.heatmap),el('h3','Son oturumlar'),sess,el('h3','Bağlandığı siteler'),hosts);
     if(a.canBlock){const b=click(a.blocked?'İnternete izin ver':'İnterneti kapat',async()=>{
