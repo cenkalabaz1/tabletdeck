@@ -45,7 +45,7 @@ if (args.Length > 0 && args[0] is "--aktar" or "--dogrula")
 }
 if (args.Contains("--check")) { Console.WriteLine($"ok TabletDeck {Uclar.Surum} · veri {Veri.Klasor}"); return; }
 
-Environment.CurrentDirectory = Environment.SystemDirectory; // açtığımız programlar program klasörünü çalışma klasörü olarak devralıp kilitlemesin
+if (Environment.GetEnvironmentVariable("TABLETDECK_ISCISIZ") != "1") Environment.CurrentDirectory = Environment.SystemDirectory; // açtığımız programlar program klasörünü çalışma klasörü olarak devralıp kilitlemesin
 var arkaPlan = args.Contains("--background");
 var tarayicisiz = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TABLETDECK_NO_BROWSER"));
 Uclar.Port = ayar.Port;
