@@ -129,7 +129,7 @@ public static class Afterburner
 {
     public static JsonObject Anlik()
     {
-        var v = Veri.OkuNesne("donanim-live.json");
+        var v = Veri.OkuNesne(Veri.KokYol("donanim-live.json"));
         var gecen = J.Simdi() - (J.Sayi(v["updated"]) ?? 0);
         return gecen is >= 0 and < 10 ? v : new JsonObject { ["available"] = false, ["sensors"] = new JsonArray() };
     }

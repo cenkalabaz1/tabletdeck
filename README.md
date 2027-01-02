@@ -37,13 +37,13 @@ Windows bilgisayarı için kontrol paneli. Aynı ekran bilgisayarda pencerede, i
   <img src="gorseller/sema-acik.png" alt="iPad ve bilgisayardaki pencere TabletDeck’e bağlanır; TabletDeck Windows’u ve yardımcıları yönetir" width="100%">
 </picture>
 
-Panel 8765 numaralı kapıda çalışır. iPad, paneldeki **iPad eşleştir** bağlantısıyla bağlanır; bağlantı eşleştirme anahtarını içerir, başkasıyla paylaşma. Hesap açmak ve ayarları bir sunucuya yedeklemek isteğe bağlıdır.
+Panel 8765 numaralı kapıda çalışır. Bu bilgisayarda hesapsız kullanılır. Tablet ve telefon **Uzaktan erişim** ile bağlanır: ikisi de Tailscale'de açık olur, aynı TabletDeck hesabıyla girer, bilgisayarda onaylanır.
 
 ## Kurulum
 
 1. [Son sürümden](../../releases/latest) `TabletDeck-Kur-<sürüm>.exe` dosyasını indir, çalıştır. Program Files'a kurulur; Windows bir kez yönetici izni ister. .NET içindedir.
 2. Başlat menüsünden aç.
-3. iPad ya da tablet için **iPad eşleştir**'e bas. İkisi aynı ağda olmalı.
+3. Tablet ya da telefon için Ayarlar > **Uzaktan erişim**'i aç, karekodu cihazınla okut, iki ekrandaki kod aynıysa onayla.
 
 **Gerekenler:** Windows 10 (2004 ve sonrası) ya da 11, 64 bit. Ayrıntı: [KURULUM.txt](KURULUM.txt)
 

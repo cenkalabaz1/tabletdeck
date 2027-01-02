@@ -72,10 +72,14 @@ public static class J
     public static string Kisalt(string? s, int n) => s is null ? "" : s.Length > n ? s[..n] : s;
 }
 
-/// <summary>Veri klasörü: %LOCALAPPDATA%\Alachem\Deck\Veriler (TABLETDECK_DATA ile değişir). Eski sürümle aynı klasör: iPad eşleştirmesi korunur.</summary>
+/// <summary>Veri klasörü: %LOCALAPPDATA%\Alachem\Deck\Veriler (TABLETDECK_DATA ile değişir). Eski sürümle aynı klasör.
+/// Hesapsız kullanım ve ilk giren hesap bu klasörü (Kok) kullanır. Başka bir hesap girerse verisi Kok\hesaplar\&lt;özet&gt; içindedir: kimse öncekinin verisini görmez, hiçbir veri silinmez.</summary>
 public static class Veri
 {
-    public static string Klasor { get; private set; } = Hesapla();
+    /// <summary>Bilgisayarın ortak dosyaları: anahtar, sunucu oturumu, bağlı cihazlar, güncelleme.</summary>
+    public static string Kok { get; private set; } = Hesapla();
+    public static string Klasor { get; private set; } = Kok;
+    const string HesapDosyasi = "hesap.json";
     public static string Uygulama => AppContext.BaseDirectory;
 
     static string Hesapla()
@@ -89,14 +93,29 @@ public static class Veri
     /// <summary>Klasörü hazırlar; bağlantı (junction/symlink) olamaz.</summary>
     public static void Hazirla()
     {
-        Klasor = Hesapla();
-        var d = new DirectoryInfo(Klasor);
-        if (d.Exists && d.LinkTarget is not null) throw new IOException("Profil klasörü bir bağlantı olamaz");
-        Directory.CreateDirectory(Klasor);
-        File.WriteAllText(Path.Combine(Klasor, ".alachem-profile"), "AlachemDeck.Profile.1");
+        Kok = Hesapla(); var h = OkuNesne(KokYol(HesapDosyasi)); Klasor = HesapKlasoru(J.S(h["acik"]), J.S(h["ilk"]));
+        foreach (var k in new[] { Kok, Klasor }.Distinct())
+        {
+            var d = new DirectoryInfo(k);
+            if (d.Exists && d.LinkTarget is not null) throw new IOException("Profil klasörü bir bağlantı olamaz");
+            Directory.CreateDirectory(k);
+            File.WriteAllText(Path.Combine(k, ".alachem-profile"), "AlachemDeck.Profile.1");
+        }
+    }
+
+    static string HesapKlasoru(string? hesap, string? ilk) => hesap is { Length: 16 } && hesap != ilk && hesap.All(char.IsAsciiHexDigitLower) ? Path.Combine(Kok, "hesaplar", hesap) : Kok;
+    /// <summary>Hesabın verisi şu an açık olan klasörde mi?</summary>
+    public static bool HesapAcik(string hesap) { var h = OkuNesne(KokYol(HesapDosyasi)); return J.S(h["ilk"]) is { } ilk && HesapKlasoru(hesap, ilk) == Klasor; }
+    /// <summary>Giriş yapan hesabı klasörüne bağlar; ilk hesap var olan veriyi alır. Döner: klasör değişti, program yeniden açılmalı.</summary>
+    public static bool HesabaBagla(string hesap)
+    {
+        var h = OkuNesne(KokYol(HesapDosyasi)); var ilk = J.S(h["ilk"]) ?? hesap;
+        if (J.S(h["ilk"]) != ilk || J.S(h["acik"]) != hesap) { h["ilk"] = ilk; h["acik"] = hesap; Yaz(KokYol(HesapDosyasi), h, kalici: true); }
+        return HesapKlasoru(hesap, ilk) != Klasor;
     }
 
     public static string Yol(string ad) => Path.Combine(Klasor, ad);
+    public static string KokYol(string ad) => Path.Combine(Kok, ad);
     public static bool Bagli(string yol) { try { var i = new FileInfo(yol); return i.Exists ? i.LinkTarget is not null : new DirectoryInfo(yol) is { Exists: true, LinkTarget: not null }; } catch { return false; } }
 
     public static JsonNode? Oku(string ad)
@@ -287,7 +306,8 @@ public sealed class Depo
         }
         lock (kilit)
         {
-            bellek.Clear(); taban.Clear(); okunmadi.Clear(); gecti = J.Dogru(d["gecti"]); kopyasiz = J.Dogru(d["kopyasiz"]);
+            bellek.Clear(); taban.Clear(); okunmadi.Clear(); gecti = J.Dogru(d["gecti"]) || Veri.Klasor != Veri.Kok;   // eski veritabanı ilk hesabındır; başka hesaba alınmaz
+            kopyasiz = J.Dogru(d["kopyasiz"]);
             foreach (var (ad, v) in d["belgeler"] as JsonObject ?? []) if (Adlar.Contains(ad) && v is not null) bellek[ad] = v.DeepClone();
             foreach (var (ad, v) in d["taban"] as JsonObject ?? []) if (bellek.ContainsKey(ad)) taban[ad] = v?.DeepClone();
             if (ilk) Yazdir();

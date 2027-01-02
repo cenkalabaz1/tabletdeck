@@ -17,7 +17,7 @@ namespace Alachem.TabletDeck.Testler;
 /// <summary>TabletDeck sunucusunun (giriş, yedek uçları) ve GitHub yayınının (/yayin) yerine geçer. Kapıyı işletim sistemi seçer.</summary>
 sealed class SahteSunucu : IAsyncDisposable
 {
-    readonly WebApplication _a; public string Adres = ""; public readonly List<string> Istekler = []; public readonly List<JsonObject> Yedekler = []; public JsonObject? Pc; public byte[] Paket = []; public int YayinKodu = 404; public readonly List<string> YayinBasliklari = []; public bool OturumBitti, Bozuk; public readonly List<JsonObject> Baglantilar = []; public int BaglantiKodu = 200; public readonly List<JsonObject> Sifreler = []; public bool EskiSunucu;
+    readonly WebApplication _a; public string Adres = ""; public readonly List<string> Istekler = []; public readonly List<JsonObject> Yedekler = []; public JsonObject? Pc; public byte[] Paket = []; public int YayinKodu = 404; public readonly List<string> YayinBasliklari = []; public bool OturumBitti, Bozuk; public string Kisi = "ayse"; public readonly Dictionary<string, string> Biletler = []; public readonly List<JsonObject> Baglantilar = []; public int BaglantiKodu = 200; public readonly List<JsonObject> Sifreler = []; public bool EskiSunucu;
     public SahteSunucu()
     {
         var b = WebApplication.CreateSlimBuilder(); b.WebHost.UseUrls("http://127.0.0.1:0"); _a = b.Build();
@@ -34,6 +34,10 @@ sealed class SahteSunucu : IAsyncDisposable
             var g = (JsonObject)(await JsonNode.ParseAsync(c.Request.Body))!; if ((string?)g["password"] != "dogru-parola" || (bool?)g["remember"] != true) return Results.Json(new { error = "Kullanıcı adı ya da parola yanlış." }, statusCode: 400);
             c.Response.Cookies.Append("tabletdeck_sunucu", "oturum-1", new CookieOptions { HttpOnly = true }); return Results.Json(new { ok = true });
         });
+        _a.MapGet("/api/saglik", () => Results.Json(new { app = "tabletdeck" }));
+        _a.MapGet("/api/hesap/durum", (HttpContext c) => Results.Json(new { me = !OturumBitti && c.Request.Cookies["tabletdeck_sunucu"] == "oturum-1" ? new { id = 1, username = Kisi } : null }));
+        _a.MapPost("/api/hesap/kayit", async (HttpContext c) => (string?)(await JsonNode.ParseAsync(c.Request.Body))!["consent"] == Uclar.YasalSurum ? Results.Json(new { ok = true }) : Results.Json(new { error = "Onay gerekli." }, statusCode: 400));
+        _a.MapPost("/api/bilet/dogrula", async (HttpContext c) => { var g = (JsonObject)(await JsonNode.ParseAsync(c.Request.Body))!; return Biletler.Remove((string)g["bilet"]!, out var pc) && pc == (string?)g["pc"] ? Results.Json(new { ok = true, cihaz = "iPhone · Safari" }) : Results.Json(new { error = "Bağlantı bileti geçersiz ya da süresi doldu. Telefonundan yeniden dene." }, statusCode: 400); });
         _a.MapPost("/api/sifre/{uc}", async (HttpContext c, string uc) =>
         {
             if (EskiSunucu) return Results.NotFound(); var g = (JsonObject)(await JsonNode.ParseAsync(c.Request.Body))!; Sifreler.Add(g);
@@ -147,35 +151,17 @@ public class YedekTestleri(TestDb db) : IAsyncLifetime
 
     // ---- Bağlantı durumu
     [Fact]
-    public async Task Baglanti_durumu_girissiz_cikmaz_yalniz_uc_alan_degisince_gider()
+    public async Task Baglanti_durumu_girissiz_cikmaz_yalniz_bilinen_alanlar_degisince_gider()
     {
         BaglantiDurumu.Sifirla(); System.Net.IPAddress A(string x) => System.Net.IPAddress.Parse(x); BaglantiDurumu.Goruldu(A("100.100.1.2"), null);
         Assert.False(await BaglantiDurumu.AdimAsync()); Assert.Empty(s.Istekler);
         await Baglan(); Assert.True(await BaglantiDurumu.AdimAsync()); Assert.False(await BaglantiDurumu.AdimAsync()); var g = Assert.Single(s.Baglantilar);
-        Assert.Equal(["bilgisayar", "cihaz", "hazir"], g.Select(x => x.Key).Order()); Assert.Equal(Environment.MachineName, (string?)g["bilgisayar"]); Assert.Equal(1, (int)g["cihaz"]!); Assert.Equal(Uclar.Adresler().Any(Uclar.TailscaleMi), (bool)g["hazir"]!);
+        Assert.Equal(["adres", "bilgisayar", "cihaz", "hazir", "kapi", "kimlik"], g.Select(x => x.Key).Order()); Assert.Equal(Environment.MachineName, (string?)g["bilgisayar"]); Assert.Equal(1, (int)g["cihaz"]!); Assert.False((bool)g["hazir"]!); Assert.Null(g["adres"]); Assert.Matches("^[0-9a-f]{32}$", (string?)g["kimlik"]);
         // Aynı cihaz, bu bilgisayarın kendisi ve kendi ağ adresi sayıyı değiştirmez; ikinci cihaz değiştirir
         foreach (var (ip, burasi) in new[] { ("100.100.1.2", "0.0.0.0"), ("127.0.0.1", "127.0.0.1"), ("::1", "::1"), ("192.168.1.5", "::ffff:192.168.1.5") }) BaglantiDurumu.Goruldu(A(ip), A(burasi));
         await Al("/api/status"); Assert.False(await BaglantiDurumu.AdimAsync()); BaglantiDurumu.Goruldu(A("192.168.1.6"), A("192.168.1.5"));
         Assert.True(await BaglantiDurumu.AdimAsync()); Assert.Equal(2, (int)s.Baglantilar[1]["cihaz"]!);
         await Gonder("/api/yedek/cik", new { }); BaglantiDurumu.Goruldu(A("192.168.1.7"), null); Assert.False(await BaglantiDurumu.AdimAsync()); Assert.Equal(2, s.Baglantilar.Count);
-    }
-
-    [Fact]
-    public async Task Uzaktan_yalniz_ayni_tailscale_hesabi_girer()
-    {
-        string ben = """{"BackendState":"Running","Self":{"UserID":7},"User":{"7":{"LoginName":"ben@ornek.com"}}}"""; var sorulan = 0;
-        void Kur(string? durum) { TailscaleKimlik.Sifirla(); TailscaleKimlik.Sor = k => { if (k[0] == "status") return Task.FromResult(durum); sorulan++; return Task.FromResult(k[2] switch { "100.100.0.1" => """{"Node":{"User":7}}""", "100.100.0.2" => """{"Node":{"User":8}}""", "100.100.0.3" => """{"Node":{"User":7,"Tags":["tag:x"]}}""", "100.100.0.4" => "bozuk", _ => null }); }; }
-        async Task<bool> Girer(string ip) { var c = new Microsoft.AspNetCore.Http.DefaultHttpContext(); c.Connection.RemoteIpAddress = System.Net.IPAddress.Parse(ip); return await Uclar.GirebilirAsync(c); }
-        try
-        {
-            Kur(ben); Assert.Equal(("7", "ben@ornek.com"), await TailscaleKimlik.BenAsync());
-            Assert.True(await Girer("100.100.0.1")); Assert.True(await Girer("::ffff:100.100.0.1")); Assert.Equal(1, sorulan);   // yanıt hatırlanır
-            foreach (var x in new[] { "100.100.0.2", "::ffff:100.100.0.2", "100.100.0.3", "100.100.0.4", "100.100.0.5" }) Assert.False(await Girer(x), x);
-            foreach (var x in new[] { "127.0.0.1", "192.168.1.5", "100.1.2.3" }) Assert.True(await Girer(x), x);   // ev ağı: eskisi gibi yalnız anahtar
-            foreach (var d in new[] { null, "bozuk", """{"BackendState":"Stopped","Self":{"UserID":7}}""", """{"BackendState":"Running","Self":{"UserID":7,"Tags":["tag:x"]}}""", """{"BackendState":"Running","Self":{}}""" }) { Kur(d); Assert.Null(await TailscaleKimlik.BenAsync()); Assert.False(await Girer("100.100.0.1"), d); }
-            var u = await Al("/api/uzaktan"); Assert.Null(u["baglanti"]); Assert.Null(u["qr"]); Assert.Null(u["hesap"]);
-        }
-        finally { TailscaleKimlik.Sifirla(); }
     }
 
     [Fact]

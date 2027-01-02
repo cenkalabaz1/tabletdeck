@@ -1,7 +1,7 @@
-// TabletDeck — PC kontrol paneli ve iPad uzaktan paneli (eski Python TabletDeck'in .NET sürümü).
-//   dotnet run --project src/Alachem.TabletDeck     → http://0.0.0.0:8765 (iPad aynı ağdan eşleştirme bağlantısıyla bağlanır)
+// TabletDeck — PC kontrol paneli ve tablet/telefon uzaktan paneli (eski Python TabletDeck'in .NET sürümü).
+//   dotnet run --project src/Alachem.TabletDeck     → http://0.0.0.0:8765 (bu bilgisayar; ağdan yalnız Tailscale üzerinden, aynı hesapla bağlanan cihazlar)
 // Bütün veri Veriler klasöründeki dosyalardadır (belgeler.json); PostgreSQL ve sunucu gerekmez. 1.0.1'in veritabanındaki ayarlar ulaşılabilirse bir kez alınır.
-// PostgreSQL yalnız isteğe bağlı yerel hesap (giriş) içindir; panel erişimi eşleştirme anahtarıyla (pairing.key).
+// PostgreSQL yalnız isteğe bağlı yerel hesap (giriş) içindir; bu bilgisayarın pencereleri pairing.key ile, uzak cihazlar kendi anahtarlarıyla girer (UzakCihaz.cs).
 // Komutlar: --kur (veritabanı/rol/geçiş; süper kullanıcı) · --aktar [eski veri klasörü] · --dogrula [eski veri klasörü | yedek.zip] · --background · --check
 //   --kapat (açık programdan kapanmasını ister) · --bekle <süreç> (o süreç kapanınca açılır)
 // Ortam: TABLETDECK_PORT, TABLETDECK_HOST (varsayılan 0.0.0.0), TABLETDECK_DATA, TABLETDECK_NO_BROWSER, TABLETDECK_SKIP_AUTOSTART, TABLETDECK_ISCISIZ (testler),
@@ -22,7 +22,7 @@ if (args.Length > 0 && args[0] == "--kapat") { Environment.ExitCode = KapanmaIst
 if (args is ["--bekle", var eskiNo, ..] && int.TryParse(eskiNo, out var eski))
     try { using var p = System.Diagnostics.Process.GetProcessById(eski); if (p.ProcessName == "Alachem.TabletDeck") p.WaitForExit(20_000); } catch (Exception e) when (e is ArgumentException or InvalidOperationException) { }
 
-// Özgün sürüm bütün ağ arayüzlerini dinler (iPad aynı Wi-Fi'dan bağlanır); erişim eşleştirme anahtarıyla korunur.
+// Bütün kartlar dinlenir (Tailscale sonradan açılabilir); Tailscale dışından gelen her istek Uclar.Koru'da reddedilir.
 if (Environment.GetEnvironmentVariable("TABLETDECK_BIND") is null)
     Environment.SetEnvironmentVariable("TABLETDECK_BIND", Environment.GetEnvironmentVariable("TABLETDECK_HOST") is { Length: > 0 } h ? h : "0.0.0.0");
 var ayar = new WebAyar(8765, GovdeSiniri: 3_000_000);

@@ -13,7 +13,7 @@ namespace TabletDeckKur
 {
     /// <summary>Kurma, üstüne kurma ve kaldırma. Ekran sormaz; olmazsa KurHatasi.
     /// Yeni dosyalar yanına açılıp denenir, program kapatılır, klasörler yer değiştirir; yeni sürüm açılmazsa eskisi geri konur. Program zorla kapatılmaz.
-    /// Kurma veriye dokunmaz: ayarlar ve eşleştirme anahtarı (Alachem\Deck) yerinde kalır, iPad eşleştirmesi sürer.</summary>
+    /// Kurma veriye dokunmaz: ayarlar, hesap oturumu ve bağlı cihazlar (Alachem\Deck) yerinde kalır.</summary>
     public sealed class Kurucu
     {
         readonly Yerler y; readonly Version bu; readonly Func<Stream> zip; readonly Action<string> yaz;

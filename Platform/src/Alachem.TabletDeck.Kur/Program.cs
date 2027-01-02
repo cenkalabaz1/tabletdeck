@@ -61,7 +61,7 @@ namespace TabletDeckKur
         static int Kaldir(Yerler y, string[] a, bool sessiz)
         {
             if (sessiz) { new Kurucu(y, Surum, Zip, s => { }).Kaldir(a.Contains("--veriyi-sil")); return 0; }
-            var veri = Kutu.Veri("ayarların, iPad eşleştirmen, yerel yedeklerin ve oyun kaydı kasan", "Sunucuya yedeklediysen düzenin hesabından geri alınır; kalanı yalnız bu bilgisayardadır.", y.Veri);
+            var veri = Kutu.Veri("ayarların, bağlı cihazların, yerel yedeklerin ve oyun kaydı kasan", "Sunucuya yedeklediysen düzenin hesabından geri alınır; kalanı yalnız bu bilgisayardadır.", y.Veri);
             using (var p = new KaldirPenceresi("TabletDeck", Icon.ExtractAssociatedIcon(Application.ExecutablePath), new[] { veri }, () => new Kurucu(y, Surum, Zip, s => { }).Kaldir(veri.Secili))) { Application.Run(p); return p.Bitti ? 0 : 1; }
         }
     }

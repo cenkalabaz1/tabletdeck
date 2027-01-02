@@ -1,4 +1,4 @@
-// TabletDeck hesabı (isteğe bağlı): giriş / kayıt ve kişiselleştirmenin hesaba kaydı.
+// Bu bilgisayardaki eski yerel hesap (1.0.16 ve öncesi, PostgreSQL kuruluysa): kişiselleştirmenin o hesaba kaydı. TabletDeck hesabı giris.js'tedir.
 // Girişliyken state.personal etkindir (core.js): görünüm, kısayollar, not, yapılacaklar, odak, profiller, rutinler ve
 // girişten sonraki oyun oturumları hesaba yazılır. Uygulama kataloğu, modül aç/kapa, entegrasyonlar ve bilgisayar
 // ayarları panel geneline aittir; hesaba gitmez (sunucu da HesapVerisi.Alanlar dışını atar).
@@ -7,7 +7,7 @@ import{merge,snapshot}from'./merge.js';
 import{refreshSettings,openSettings}from'./settings-page.js';
 
 const SAVED=['Tema, renk, yoğunluk, sütun düzeni; kartların sırası, boyutu ve adları','Oyun alanındaki kısayol uygulamaları','Not, yapılacaklar ve odak sayacı','Görünüm profilleri ve rutinler','Girişten sonraki oyun oturumları'];
-const NOT_SAVED=['Uygulama kataloğu ve yüklü uygulamalar listesi','Modülleri açma/kapama ve bilgisayar ayarları','Işık, kayıt kasası, gösterge gibi entegrasyonlar','iPad eşleştirme anahtarı'];
+const NOT_SAVED=['Uygulama kataloğu ve yüklü uygulamalar listesi','Modülleri açma/kapama ve bilgisayar ayarları','Işık, kayıt kasası, gösterge gibi entegrasyonlar','Cihaz anahtarları'];
 
 let lastSaved='',knownHash=null,saving=false,syncTimer=0,pullTimer=0;
 state.account=null;
@@ -112,10 +112,9 @@ function submitButton(text){const b=button(text,'','','primary');b.type='submit'
 function passwordInput(auto){const n=input('','password');n.autocomplete=auto;n.maxLength=256;n.required=true;return n;}
 
 export async function accountDialog(){
-  const{body,dialog:d}=dialog('Hesap',state.accountsOff?'İsteğe bağlı.':'İsteğe bağlı. Giriş yaparsan kişiselleştirmen hesabına kaydedilir; PC panelinde ve iPad’de aynı hesapla geri gelir.');
+  const{body,dialog:d}=dialog('Bu bilgisayardaki eski hesap','Kişiselleştirmen yalnız bu bilgisayardaki bu hesapta durur. Uzaktan bağlanmak için TabletDeck hesabını kullan.');
   if(state.accountsOff){
-    body.append(el('p','TabletDeck hesapsız tam çalışır. Ayarların bu bilgisayarda durur, iPad aynı paneli gösterir.'),el('p','Ayarların sunucudaki hesabında da dursun istersen bilgisayardaki TabletDeck’te Ayarlar › Hesap bölümünü kullan.','hint'));
-    const go=button('Sunucu hesabı','','','primary');go.onclick=()=>{d.close();openSettings('hesap');};body.append(go,versionLine());return;
+    d.close();return openSettings('hesap');
   }
   const me=state.account?.me;
   if(me){
@@ -133,7 +132,7 @@ export async function accountDialog(){
   }else{
     // Kartın görünümü style.css ".giris-kart" içindedir
     const kart=el('div','','giris-kart'),bas=el('div','','giris-bas'),logo=el('img');logo.src='/icon.svg';logo.alt='';
-    bas.append(dilDugme(),logo,el('h2','Hoş geldin'),el('p','Hesabınla giriş yap. İstersen hesapsız da kullanabilirsin.'));
+    bas.append(dilDugme(),logo,el('h2','Hoş geldin'),el('p','Bu bilgisayarda daha önce açtığın hesapla gir.'));
     const tabs=el('div','','giris-sekme'),loginTab=el('button','Giriş yap'),registerTab=el('button','Kayıt ol');
     tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Giriş ya da kayıt');for(const t of[loginTab,registerTab])t.setAttribute('role','tab');tabs.append(loginTab,registerTab);
     const msg=el('p','','giris-mesaj');msg.setAttribute('role','status');
@@ -157,7 +156,7 @@ export async function accountDialog(){
     const register=formu(async()=>{
       if(rp.value!==rp2.value)throw Error('Parolalar aynı değil.');
       if(!consent.checked)throw Error('Kayıt için kullanım koşullarını ve KVKK aydınlatma metnini onaylamalısın.');
-      const r=await api('hesap/kayit',{username:ru.value.trim(),name:rn.value.trim(),email:re.value.trim()||null,password:rp.value,consent:window.DECK_YASAL?.surum||'2027-01-02'});
+      const r=await api('hesap/kayit',{username:ru.value.trim(),name:rn.value.trim(),email:re.value.trim()||null,password:rp.value,consent:window.DECK_YASAL?.surum});
       if(r.status==='etkin'){await api('hesap/giris',{username:ru.value.trim(),password:rp.value,remember:true});rp.value=rp2.value='';const s=await api('hesap/durum');await startSession(s.me);d.close();notify('Hesap açıldı. Bu paneldeki kişiselleştirmen hesabına kaydedildi.');}
       else{rp.value=rp2.value='';show(false);lu.value=ru.value.trim();msg.textContent='Kayıt alındı; şimdi buradan giriş yapabilirsin.';}
     });

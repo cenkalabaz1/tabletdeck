@@ -7,12 +7,14 @@ using System.Text.RegularExpressions;
 
 namespace Alachem.TabletDeck;
 
-/// <summary>İsteğe bağlı TabletDeck sunucusu: yalnız sistem yedekleri için (güncelleme GitHub'dan gelir). Program buna bağlı çalışmaz; sunucu kapalıyken hiçbir şey değişmez.
+/// <summary>TabletDeck hesabı ve sunucusu: uzaktan bağlanma ve sistem yedekleri için (güncelleme GitHub'dan gelir). Hesap isteğe bağlıdır; program bu bilgisayarda hesapsız ve sunucu kapalıyken de çalışır.
 /// Ayar: Veriler\sunucu.json. Oturum: Veriler\sunucu-oturum.dpapi, bu Windows hesabına bağlı şifreli; parola hiçbir yere yazılmaz.</summary>
 public static partial class SunucuBaglantisi
 {
     public const string Yerel = "http://localhost:49754", Kural = "Adres https://ad.ağ.ts.net:49754 biçiminde olmalı. Sunucu bu bilgisayardaysa: " + Yerel;
-    const string AyarDosyasi = "sunucu.json", OturumDosyasi = "sunucu-oturum.dpapi", Cerez = "tabletdeck_sunucu";
+    const string Cerez = "tabletdeck_sunucu";
+    static string AyarDosyasi => Veri.KokYol("sunucu.json");
+    static string OturumDosyasi => Veri.KokYol("sunucu-oturum.dpapi");
     static readonly byte[] Baglam = "TabletDeck sunucu oturumu"u8.ToArray();
     static readonly object Kilit = new();
 
@@ -36,19 +38,44 @@ public static partial class SunucuBaglantisi
     /// <summary>Kendi sunucumuz, adres kutusunda dolu gelir: bağlı Tailscale ağındaki "tabletdeck" servisi. Ağın adı koda yazılmaz, Tailscale kartından okunur; başka kartın söylediği ada güvenilmez.</summary>
     public static string? Sunucumuz() => Sunucumuz(System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().Where(k => k.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up).Select(k => (k.Description, k.GetIPProperties().DnsSuffix)));
     internal static string? Sunucumuz(IEnumerable<(string Kart, string Ek)> kartlar) => kartlar.FirstOrDefault(k => k.Kart.StartsWith("Tailscale", StringComparison.OrdinalIgnoreCase) && k.Ek.EndsWith(".ts.net", StringComparison.OrdinalIgnoreCase)).Ek is { } e ? AdresCoz("https://tabletdeck." + e) : null;
+    /// <summary>Testler değiştirir: gerçek sunucu aranmasın.</summary>
+    internal static Func<string?> SunucuBul = Sunucumuz;
     public static string? Adres => AdresCoz(J.S(Ayar()["adres"]));
 
     internal static string? Oturum()
     {
         try
         {
-            var p = Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(Veri.Yol(OturumDosyasi)), Baglam, DataProtectionScope.CurrentUser)).Split('\n');
+            var p = Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(OturumDosyasi), Baglam, DataProtectionScope.CurrentUser)).Split('\n');
             return p.Length == 2 && p[0] == Adres ? p[1] : null;   // başka adresin oturumu kullanılmaz
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or CryptographicException) { return null; }
     }
     public static bool OturumVar => Oturum() is not null;
-    static void OturumSil() { try { File.Delete(Veri.Yol(OturumDosyasi)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+    /// <summary>Hesabın bu bilgisayardaki anahtarı: aynı ağdaki sunucunun adı değişse de aynı kalır.</summary>
+    static string HesapAnahtari(string adres, string kullanici) { var h = new Uri(adres).Host; return J.Sha((h.Contains('.') ? h[(h.IndexOf('.') + 1)..] : h) + "\n" + kullanici.ToLowerInvariant(), 16); }
+    /// <summary>Giriş yapılmış ve verisi açık olan hesap; yoksa null. Uzaktan bağlanmanın tek koşulu budur; sunucuya ulaşılamasa da geçerlidir.</summary>
+    public static string? AcikHesap => OturumVar && Adres is { } a && J.S(Ayar()["hesap"]) is { Length: > 0 } k && HesapAnahtari(a, k) is var h && Veri.HesapAcik(h) ? h : null;
+    /// <summary>Oturumun kullanıcı adı (girişte e-posta yazılmış olabilir). Sunucu oturumu tanımıyorsa null.</summary>
+    static async Task<string?> KimAsync(string adres, string oturum) { var (y, v) = await YollaAsync(Istek(HttpMethod.Get, adres, "/api/hesap/durum", null, oturum)); using (y) return y.IsSuccessStatusCode ? J.S((v["me"] as JsonObject)?["username"]) : throw new DeckHatasi($"Sunucu işlemi yapmadı ({(int)y.StatusCode})."); }
+    /// <summary>1.0.16 ve öncesinde açılmış oturum: kimin olduğu bir kez öğrenilir, bugünkü veri o hesaba bağlanır.</summary>
+    internal static async Task TaniAsync()
+    {
+        if (Adres is not { } a || Oturum() is not { } o || J.S(Ayar()["hesap"]) is not null) return;
+        if (await KimAsync(a, o) is not { } kim) { if (Oturum() == o) OturumSil(); return; }   // sunucu bu oturumu tanımıyor
+        AyarYaz(x => x["hesap"] = kim); Veri.HesabaBagla(HesapAnahtari(a, kim));
+    }
+    /// <summary>Giriş ekranı: sunucu bulunabiliyor mu, bulunamıyorsa neden?</summary>
+    public static async Task<JsonObject> AraAsync(string? yazi)
+    {
+        var adres = string.IsNullOrWhiteSpace(yazi) ? Adres ?? SunucuBul() : AdresCoz(yazi) ?? throw new DeckHatasi(Kural); string? durum = null;
+        if (adres is null) durum = UzakCihaz.TailscaleAdresleri().Length > 0 ? "ulasilamadi" : UzakCihaz.TailscaleKurulu ? "tailscale-kapali" : "tailscale-yok";
+        else
+            try { var (y, v) = await YollaAsync(Istek(HttpMethod.Get, adres, "/api/saglik")); using (y) durum = y.IsSuccessStatusCode && J.S(v["app"]) == "tabletdeck" ? "hazir" : "ulasilamadi"; }
+            catch (DeckHatasi) { durum = adres.StartsWith("http:", StringComparison.Ordinal) || UzakCihaz.TailscaleAdresleri().Length > 0 ? "ulasilamadi" : UzakCihaz.TailscaleKurulu ? "tailscale-kapali" : "tailscale-yok"; }
+        return new JsonObject { ["adres"] = adres, ["durum"] = durum };
+    }
+    static void OturumSil() { try { File.Delete(OturumDosyasi); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
 
     // ---- Üst çubuktaki ışık
     static volatile bool bagli; static long sorulacak;
@@ -133,13 +160,28 @@ public static partial class SunucuBaglantisi
             var on = CerezAdi(adres) + "=";
             var o = y.Headers.TryGetValues("Set-Cookie", out var l) ? l.FirstOrDefault(x => x.StartsWith(on, StringComparison.Ordinal))?[on.Length..].Split(';')[0] : null;
             if (string.IsNullOrEmpty(o)) throw new DeckHatasi("Sunucu oturum vermedi.");
+            var kim = await KimAsync(adres, o) ?? throw new DeckHatasi("Sunucu hesabını söylemedi. Biraz sonra yeniden dene.");
+            try { await TaniAsync(); } catch (DeckHatasi) { }   // önceki oturumun sahibi bilinmeden verisi yenisine geçmesin
+            if (Oturum() is not null && Adres is { } eskiAdres && Ayar() is var e && e["hesap"] is null && J.S(e["kullanici"]) is { Length: > 0 } eski && eski != kullanici.Trim()) Veri.HesabaBagla(HesapAnahtari(eskiAdres, eski));
             await CikisAsync();
             // Başka sunucuya ya da hesaba geçince eski yedek durumu taşınmaz
-            AyarYaz(a => { if (J.S(a["adres"]) != adres || J.S(a["kullanici"]) != kullanici.Trim()) a.Clear(); a["adres"] = adres; a["kullanici"] = kullanici.Trim(); a["yerelHesap"] = yerelHesap; a.Remove("sonHata"); });
+            AyarYaz(a => { if (J.S(a["adres"]) != adres || (J.S(a["hesap"]) ?? J.S(a["kullanici"])) != kim) a.Clear(); a["adres"] = adres; a["kullanici"] = kim; a["hesap"] = kim; a["yerelHesap"] = yerelHesap; a.Remove("sonHata"); });
             bagli = true;
-            File.WriteAllBytes(Veri.Yol(OturumDosyasi), ProtectedData.Protect(Encoding.UTF8.GetBytes(adres + "\n" + o), Baglam, DataProtectionScope.CurrentUser));
+            File.WriteAllBytes(OturumDosyasi, ProtectedData.Protect(Encoding.UTF8.GetBytes(adres + "\n" + o), Baglam, DataProtectionScope.CurrentUser));
+            Yeniden = Veri.HesabaBagla(HesapAnahtari(adres, kim));
         }
         return null;
+    }
+    /// <summary>Başka hesap girdi: program onun verisiyle yeniden açılmalı.</summary>
+    public static bool Yeniden { get; private set; }
+
+    /// <summary>Hesap açar ve girer. onay: kişinin gördüğü yasal metnin sürümü.</summary>
+    public static async Task<string?> KayitAsync(JsonObject g, string? yerelHesap)
+    {
+        var adres = AdresCoz(J.S(g["adres"])) ?? throw new DeckHatasi(Kural);
+        var (y, v) = await YollaAsync(Istek(HttpMethod.Post, adres, "/api/hesap/kayit", new JsonObject { ["username"] = J.S(g["username"])?.Trim(), ["name"] = J.S(g["name"])?.Trim(), ["email"] = J.S(g["email"])?.Trim(), ["password"] = J.S(g["password"]), ["consent"] = J.S(g["consent"]) }));
+        using (y) if (!y.IsSuccessStatusCode) throw new DeckHatasi(J.S(v["error"]) ?? $"Sunucu işlemi yapmadı ({(int)y.StatusCode}).");
+        return await GirisAsync(adres, J.S(g["username"]), J.S(g["password"]), yerelHesap);
     }
 
     // ---- Şifremi unuttum: oturumsuz; kod ve şifre yazılmaz, saklanmaz
@@ -161,7 +203,7 @@ public static partial class SunucuBaglantisi
     public static async Task HesapSilAsync(string? parola)
     {
         if (string.IsNullOrEmpty(parola)) throw new DeckHatasi("Parolanı yaz.");
-        await CagirAsync(HttpMethod.Post, "/api/hesap/kapat", new JsonObject { ["password"] = parola });
+        var hesap = AcikHesap; await CagirAsync(HttpMethod.Post, "/api/hesap/kapat", new JsonObject { ["password"] = parola }); if (hesap is not null) UzakCihaz.HesabiSil(hesap);
         OturumSil(); bagli = false; AyarYaz(a => { var adres = J.S(a["adres"]); a.Clear(); a["adres"] = adres; });
     }
 

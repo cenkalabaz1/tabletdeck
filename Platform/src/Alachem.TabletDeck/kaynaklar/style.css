@@ -960,3 +960,19 @@ dialog.sayfa.onboarding { inset: 0 !important; }
   .settings-nav button::after{content:"";flex:none;width:8px;height:8px;margin:0 6px 0 auto;border:solid var(--muted);border-width:0 1.7px 1.7px 0;transform:rotate(-45deg)}
   .settings-geri{display:inline-flex;margin-bottom:8px}
 }
+
+/* Giriş ekranı: solda tanıtım, sağda form; dar ekranda üst üste. Uzak cihazın bağlanma sayfası ve PC'deki onay da aynı kartı kullanır. */
+.giris-sayfa{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--bg);color:var(--text);overflow:auto}
+.giris-sayfa[open]{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(440px,1fr)}
+:is(.tanitim,.tgezi){--t1:#2c5a48;--t2:#27406b;--t3:#a9e8cb}
+.giris-sayfa .giris-kart{align-self:center;justify-self:center;border:0;background:transparent;max-width:420px;padding:32px 24px}
+.giris-link,.giris-atla{border:0;background:none;box-shadow:none;color:var(--accent);font:inherit;font-size:13px;min-height:32px;padding:4px;cursor:pointer;justify-self:center}.giris-link:hover{text-decoration:underline}
+.giris-atla{display:block;width:100%;min-height:44px;margin-top:14px;border:1px solid var(--line);border-radius:12px;color:var(--text);font-size:14px;font-weight:600}.giris-atla:hover{background:var(--raised)}
+.giris-sunucu:empty{display:none}.giris-sunucu{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--raised);font-size:13px;line-height:1.45}.giris-sunucu>span{flex:1 1 100%}.giris-sunucu a{color:var(--accent)}
+.giris-elle{margin-top:10px;font-size:13px;color:var(--muted)}.giris-elle summary{cursor:pointer;min-height:28px;width:max-content}.giris-elle input{width:100%;box-sizing:border-box;min-height:42px;margin-top:4px}.giris-sayfa .giris-not a{color:var(--muted)}
+.giris-iki .giris-link{grid-column:1/-1}
+.bagla-sayfa{min-height:100dvh;display:grid;place-items:center;padding:16px;box-sizing:border-box}.bagla-sayfa .giris-kart{text-align:center}.bagla-sayfa img{width:64px;height:64px}.bagla-sayfa h1{font-size:24px;margin:10px 0}
+.bagla-kod{display:block;font-size:34px;letter-spacing:.12em;font-variant-numeric:tabular-nums;text-align:center;margin:8px 0}.bagla-kod:empty{display:none}
+.bagla-onay{width:min(430px,calc(100vw - 24px));border:1px solid var(--line);border-radius:20px;padding:24px;background:var(--surface);color:var(--text)}.bagla-onay h2{margin:0 0 6px}.bagla-onay::backdrop{background:#000a}.bagla-onay .toolbar{justify-content:flex-end;margin-top:14px}.bagla-ad{overflow-wrap:anywhere;margin:0}
+.uzak-yan{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px}.uzak-yan .uzak-adimlar{flex:1 1 240px}
+@media(max-width:999.98px){.giris-sayfa[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}.giris-sayfa .giris-kart{padding:18px 20px 28px}}

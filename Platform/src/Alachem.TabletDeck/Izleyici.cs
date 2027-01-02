@@ -77,9 +77,6 @@ public static class Izleyici
         return Anlik();
     }
 
-    /// <summary>Eşleştirme anahtarı değişti: pencere yenisiyle yeniden açılır.</summary>
-    public static void Yenile() { lock (Kilit) { try { surec?.Kill(); } catch { } surec = null; } Esitle(); }
-
     /// <summary>Ayar "masaüstünde göster" ise widget penceresini açar, değilse kapatır. Uygulama açılışında ve her ayar değişiminde.</summary>
     public static void Esitle()
     {

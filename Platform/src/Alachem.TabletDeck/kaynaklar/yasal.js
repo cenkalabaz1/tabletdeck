@@ -4,7 +4,7 @@
    SURUM değişirse yeni kayıtlar yeni sürümü onaylar (sunucudaki Uclar.YasalSurum ile aynı olmalı). */
 (() => {
   'use strict';
-  const SURUM = '2027-01-02';
+  const SURUM = '2027-01-03';
   const SIRKET = {
     unvan: 'ALACHEM Biyoteknoloji ve Endüstriyel Ürünler Limited Şirketi',
     kisa: 'ALACHEM Biyoteknoloji ve Endüstriyel Ürünler Ltd. Şti.',
@@ -40,57 +40,67 @@
   const HESAP = P => ({
     veriler: [
       '<b>Kimlik ve iletişim:</b> kullanıcı adı, ad soyad; isteğe bağlı e-posta ve telefon.',
+      '<b>Hesap yalnız siz açarsanız vardır.</b> Program bilgisayarda hesapsız çalışır; uzaktan bağlanma ve sunucuya yedekleme hesap ister.',
       '<b>Hesap güvenliği:</b> parolanın geri döndürülemez özeti (scrypt), oturum anahtarının özeti, giriş denemeleri; iki adımlı girişi açarsanız şifreli doğrulama anahtarı ve yedek kodların özeti (kapatınca silinir).',
       '<b>İşlem güvenliği:</b> IP adresi, tarayıcı bilgisi, oturum açılış ve son kullanım zamanı, denetim kaydı (giriş, kayıt, yasal metin onayı, hesap işlemleri).',
     ],
     envanter: [
       ['Hesap ve profil (kullanıcı adı, ad, e-posta, telefon, tercihler)', `ALACHEM sunucusu, yalnız bu uygulamaya ayrılmış veritabanı`, 'Siz hesabınızı silene kadar. Silme isteğinizle hesap hemen kapanır ve 30 gün bekler; bu sürede giriş yaparsanız silme iptal olur. Süre dolunca hesap, oturumlar, denetim kayıtları ve sunucudaki yedekleriniz kalıcı olarak silinir.'],
-      ['Oturumlar (anahtar özeti, IP, tarayıcı ya da bilgisayar adı)', 'Aynı', '12 saat ("girişi hatırla" seçilirse 30 gün); 2 saat hareketsizlikte sona erer (hatırlanan oturum hariç). Kaydı, bittikten 30 gün sonra silinir.'],
+      ['Oturumlar (anahtar özeti, IP, tarayıcı ya da bilgisayar adı)', 'Aynı', 'Bilgisayar programında 30 gün. Telefondaki bağlanma sayfasında 12 saat, 2 saat hareketsizlikte sona erer. Kaydı, bittikten 30 gün sonra silinir.'],
       ['Şifre yenileme istekleri (kodun kendisi yazılmaz)', 'Aynı', '30 gün.'],
       ['Giriş denemeleri', 'Aynı', '1 gün.'],
       ['Denetim kaydı ve yasal metin onayı', 'Aynı', '2 yıl; hesabınız silinince o da silinir.'],
       ['Veritabanı yedekleri', 'Sunucu diski, erişimi kısıtlı yedek klasörü', 'Son 14 yedek durur, eskisi kendiliğinden silinir. Hesabınızı silseniz de veriniz bu yedeklerde bir süre kalabilir.'],
     ],
     depolama: [
-        [`${e(P.kod)}_oturum`, 'Zorunlu çerez (HttpOnly, SameSite=Strict)', 'Giriş yaptığınızı tanımak', 'Tarayıcı kapanınca; "girişi hatırla" ile 30 gün'],
-        [`ks-hatirla-${e(P.kod)}`, 'Yerel depolama', '"Beni hatırla" kutusundaki seçiminiz (işaretliyse 30 gün)', 'Siz silene kadar'],
+        [`__Host-${e(P.kod)}_sunucu`, 'Zorunlu çerez (HttpOnly, Secure, SameSite=Strict); yalnız sunucunun bağlanma sayfasında', 'Telefonda girdiğiniz hesabı tanımak', 'Tarayıcı kapanınca, en geç 12 saat'],
+        ['dil', 'Yerel depolama; sunucunun bağlanma sayfası ve panel', 'Seçtiğiniz dil', 'Siz silene kadar'],
     ],
-    hesapNotu: `${e(P.ad)} hesabı yalnız bu uygulamaya aittir; ${e(SIRKET.marka)}'in diğer uygulamalarının hesap ve verileriyle birleştirilmez. Hesaplar, oturumlar ve kaydedilen veriler yalnız ${e(P.ad)}'in kendi yönetici hesabıyla, sunucu üzerinden yönetilir.`,
+    hesapNotu: `${e(P.ad)} hesabı yalnız bu uygulamaya aittir; ${e(SIRKET.marka)}'in diğer uygulamalarının hesap ve verileriyle birleştirilmez. Hesaplar, oturumlar ve kaydedilen veriler yalnız ${e(P.ad)}'in kendi yönetici hesabıyla, sunucu üzerinden yönetilir. Yönetici hesap bilgilerinizi, oturum kayıtlarınızı, bilgisayarınızın adını, uzaktan bağlantının hazır olup olmadığını ve bağlı cihaz sayısını görebilir. Yönetim ekranında bilgisayarınızın adresi gösterilmez. Yönetici uygulama üzerinden sizin adınıza bilet alamaz; bilgisayarınızın başında verilen onay olmadan hiçbir cihaz bağlanamaz. Sunucuyu işleten, sunucudaki kayıtlara teknik olarak erişebilir.`,
   });
 
   // ------------------------------------------------------------------ uygulama profilleri
   const PROFIL = {
       ad: 'TabletDeck', kod: 'tabletdeck', hesap: 'kisisel', ic: false,
-      tanim: 'bilgisayar için oyuncu kontrol paneli ve aynı ağdaki tabletten uzaktan kumanda',
+      tanim: 'bilgisayar için oyuncu kontrol paneli ve tabletten ya da telefondan uzaktan kumanda',
       kisiler: 'uygulamayı kullanan bireysel kullanıcılar',
       basvuru: 'uygulamadaki <b>Geliştiriciye haber ver</b> düğmesiyle',
       veriler: [
         '<b>Panel verisi:</b> ayarlar, masaüstü bileşenleri (notlar, görevler, klasörler), kaplama, oyuncu araçları, gereksiz dosya kuralları, kayıt kasası ve aydınlatma ayarları.',
         '<b>Profil:</b> isteğe bağlı doğum günü, adres ve notlar.',
-        '<b>Hesaptaki kişiselleştirme (yalnız giriş yaptıysanız):</b> görünüm (tema, renk, yoğunluk, kart sırası ve adları), kısayol uygulamaları, not, yapılacaklar, odak sayacı, görünüm profilleri, rutinler ve girişten sonraki oyun oturumları.',
+        '<b>Eski yerel hesap (yalnız 1.0.16 ve öncesinde bu bilgisayarda açtıysanız):</b> görünüm (tema, renk, yoğunluk, kart sırası ve adları), kısayol uygulamaları, not, yapılacaklar, odak sayacı, görünüm profilleri, rutinler ve girişten sonraki oyun oturumları.',
         '<b>Bilgisayarda okunan yerel bilgiler:</b> çalan medya (ör. şarkı adı), Bluetooth cihaz adları (cihaz kimliği özetlenerek), oyun kütüphaneleri, donanım sensörleri, uygulama başına ağ trafiği ve bağlanılan site adları (ALACHEM ağ izleyicisi kurulduysa; yalnız bu bilgisayarda saklanır), dosya tarama sonuçları.',
+        '<b>Bilgisayar kaydı (yalnız TabletDeck hesabıyla giriş yaptıysanız):</b> bilgisayar adı, programın ürettiği rastgele bilgisayar kimliği, bilgisayarın Tailscale adresi ve bağlantı kapısı, hazır olup olmadığı, bağlı cihaz sayısı.',
+        '<b>Bağlanan cihazlar (yalnız bilgisayarınızda):</b> cihaz türü ve tarayıcı adı, cihaz anahtarının özeti, eklenme ve son bağlantı zamanı. Onay beklerken cihazın Tailscale adresi ekranda görünür, kaydedilmez.',
         '<b>Destek verisi:</b> hata bildiriminde yazdıklarınız, hesap adınız ve bağlanan cihazın IP adresi.',
       ],
-      yerel: 'Hesap kullanmak isteğe bağlıdır. Yerel bilgiler yalnız bilgisayarınızda (%LOCALAPPDATA%\\Alachem\\Deck\\Veriler) işlenir ve tutulur, dışarı gönderilmez; tek istisna, sunucuya giriş yaptıysanız bildirilen bağlantı durumudur (aşağıda). Tablet bağlantısı eşleştirme anahtarıyla, yerel ağınızda ya da kendi Tailscale hesabınızın özel ağında doğrudan bilgisayarınıza kurulur; sunucumuzdan geçmez.',
-      amaclar: ['kontrol paneli, uzaktan kumanda ve oyuncu araçlarının sunulması', 'ayarlarınızın ve panel verinizin saklanması', 'giriş yaptıysanız kişiselleştirmenizin hesabınıza kaydedilmesi ve PC panelinde ya da tablette geri getirilmesi', 'hata bildirimlerinin değerlendirilmesi'],
+      yerel: 'Hesap isteğe bağlıdır: atlarsanız program bu bilgisayarda çalışır ve sunucumuza bir şey göndermez. Uzaktan bağlanmak için TabletDeck hesabı gerekir. Yerel bilgiler yalnız bilgisayarınızda (%LOCALAPPDATA%\\Alachem\\Deck\\Veriler) tutulur; giriş yaptıysanız sunucuya yalnız bilgisayar kaydı, sizin açtığınız yedek ve hesap işlemleriniz gider. Tablet ya da telefon, sunucunun sayfasında aynı hesapla girer ve bilgisayarınızın ekranında onaylanır; sonra doğrudan bilgisayarınıza bağlanır. Panelin içeriği sunucumuzdan geçmez. Bu bağlantı Tailscale ağında uçtan uca şifrelidir. Bir bilgisayarda başka bir hesap girerse o hesabın ayarları ayrı klasörde tutulur.',
+      amaclar: ['kontrol paneli, uzaktan kumanda ve oyuncu araçlarının sunulması', 'ayarlarınızın ve panel verinizin saklanması', 'giriş yaptıysanız tablet ve telefonunuzun yalnız sizin bilgisayarınıza bağlanması ve açtıysanız ayarlarınızın yedeklenmesi', 'hata bildirimlerinin değerlendirilmesi'],
       envanter: [
         ['Panel belgeleri (ayarlar, notlar, görevler vb.)', 'Yalnız bilgisayarınız (Veriler\\belgeler.json)', 'Siz silene kadar.'],
-        ['Hesaptaki kişiselleştirme (yalnız giriş yaptıysanız)', 'Yalnız bilgisayarınız (Veriler\\hesap-verisi.json); sunucuya yedeklemeyi açtıysanız kendi sunucunuz', 'Her değişiklikte üzerine yazılır; siz silene veya hesabınızı silene kadar.'],
+        ['Eski yerel hesabın kişiselleştirmesi', 'Yalnız bilgisayarınız (Veriler\\hesap-verisi.json); yedeklemeyi açtıysanız TabletDeck sunucusu', 'Her değişiklikte üzerine yazılır; siz silene veya hesabınızı silene kadar.'],
         ['Güncelleme paketleri (yalnız siz indirirseniz)', 'Yalnız bilgisayarınız (Veriler\\updates)', 'Kişisel veri içermez; yeni paket eskisinin yerine geçer.'],
         ['Ağ trafiği geçmişi (yalnız ağ izleyicisini kurduysanız): uygulama adı, bağlandığı adresler, miktar', 'Yalnız bilgisayarınız', 'Dakikalık 3 gün, adresler 120 gün, uyarılar 180 gün, saatlik toplam 400 gün; süresi dolan kendiliğinden silinir.'],
-        ['Yerel bilgi dosyaları (tarama, sensör, oyun durumu, eşleştirme anahtarı)', 'Yalnız bilgisayarınız', 'Siz silene veya uygulamayı kaldırırken silmeyi seçene kadar; çoğu sürekli güncellenir.'],
-        ['Bağlantı durumu (yalnız sunucuya giriş yaptıysanız)', 'TabletDeck sunucusu', 'Beş dakikada bir üzerine yazılır; hesap kapanınca silinir.'],
+        ['Yerel bilgi dosyaları (tarama, sensör, oyun durumu, bu bilgisayarın iç anahtarı)', 'Yalnız bilgisayarınız', 'Siz silene veya uygulamayı kaldırırken silmeyi seçene kadar; çoğu sürekli güncellenir.'],
+        ['Bağlantı durumu: bilgisayar adı, hazır mı, cihaz sayısı (yalnız giriş yaptıysanız)', 'TabletDeck sunucusu', 'Beş dakikada bir üzerine yazılır; en çok 10 bilgisayar tutulur, hesap silinince silinir.'],
+        ['Bilgisayar kaydı: rastgele kimlik, ad, Tailscale adresi ve kapısı (yalnız giriş yaptıysanız)', 'TabletDeck sunucusu', 'Beş dakikada bir üzerine yazılır; çıkış yapınca ya da hesabınızı silme isteğinizle hemen, 30 gün ses vermeyince kendiliğinden silinir.'],
+        ['Bağlantı bileti (telefonunuzdan bağlanırken)', 'TabletDeck sunucusunun belleği, yalnız özeti', 'En çok 60 saniye, bir kez kullanılınca silinir. Bilet alındığı denetim kaydına yazılır (2 yıl).'],
+        ['Bağlanan cihazlar', 'Yalnız bilgisayarınız (Veriler\\uzak-cihazlar.json)', 'Siz kaldırana ya da hesabınızı silene kadar; 90 gün kullanılmayan cihaz silinir.'],
+        ['Sunucu oturumu', 'Yalnız bilgisayarınız, Windows hesabınıza bağlı şifreli', 'Çıkış yapana kadar, en çok 30 gün.'],
         ['Hata bildirimi', 'Masaüstündeki rapor dosyası ve denetim kaydı', 'Siz silene kadar; denetim kaydı 2 yıl.'],
       ],
       depolama: [
-        ['deck-token', 'Oturum depolaması', 'Tablet eşleştirmesi', 'Sekme kapanınca'],
+        ['deck-token', 'Oturum depolaması', 'Bu bilgisayardaki pencerenin programı tanıması', 'Pencere kapanınca'],
+        ['deck-cihaz', 'Yerel depolama; yalnız bağlanan tablet ya da telefonda', 'Cihazın kendi anahtarı', 'Cihaz bilgisayardan kaldırılınca ya da siz silince'],
         ['deck-greeting', 'Yerel depolama', 'Karşılama mesajı tercihi', 'Siz silene kadar'],
-        ['alachem-tema', 'Yerel depolama', 'Açık/koyu tema', 'Siz silene kadar'],
+        ['deck-side, deck-odul, net-hide-sys, net-period, pano-sayfa', 'Yerel ve oturum depolaması', 'Menü, kutlama, ağ listesi ve açık sayfa tercihiniz', 'Siz silene kadar; açık sayfa pencere kapanınca'],
+        ['tabletdeck_oturum, ks-pencere-tabletdeck', 'Zorunlu çerez ve oturum depolaması', 'Yalnız eski yerel hesapla girerseniz', 'Çıkış yapınca, en geç 30 gün'],
       ],
       ucuncu: [
-        ['Kendi TabletDeck sunucunuz (isteğe bağlı)', 'Sunucuya yedeklemeyi siz açarsanız', 'Düzen, düğme, profil ve ayarlarınızın yedeği; parola, oturum ve eşleştirme anahtarı gönderilmez', 'Sunucunuzun bulunduğu yer'],
-        ['TabletDeck sunucusu, bağlantı durumu', 'Sunucuya giriş yaptıysanız, değişince ve 5 dakikada bir', 'Bilgisayar adı, uzaktan bağlantının hazır olup olmadığı, bağlı cihaz sayısı; sunucu yöneticisi görür. İçerik, cihaz adı ve cihazların IP adresi gönderilmez', 'Sunucunun bulunduğu yer'],
-        ['Tailscale', 'Uzaktan bağlantı için kendiniz kurup kendi hesabınızla girerseniz', 'Tailscale’in kendi koşulları geçerlidir; TabletDeck ona veri göndermez', 'Yurt dışı'],
+        ['TabletDeck sunucusu, hesap ve yedek', 'Hesap açar, girer ya da yedeklemeyi açarsanız', 'Hesap bilgileriniz; yedeği açtıysanız düzen, düğme, profil ve ayarlarınız. Oturum ve cihaz anahtarları yedeğe girmez', 'Sunucunun bulunduğu yer'],
+        ['TabletDeck sunucusu, bilgisayar kaydı', 'Giriş yaptıysanız, değişince ve 5 dakikada bir', 'Bilgisayar adı ve rastgele kimliği, Tailscale adresi ve kapısı, hazır olup olmadığı, bağlı cihaz sayısı. Panelin içeriği ve cihazların adresi gönderilmez', 'Sunucunun bulunduğu yer'],
+        ['TabletDeck sunucusu, cihaz bağlama', 'Telefonunuzdan sunucunun sayfasına girerseniz', 'Kullanıcı adı, parola, cihaz türü ve tarayıcı adı, IP adresi', 'Sunucunun bulunduğu yer'],
+        ['Tailscale', 'Sunucumuza ulaşmak ve uzaktan bağlanmak için kendiniz kurarsanız', 'Tailscale hesabınız, cihazlarınızın adı ve ağ bilgisi kendi koşullarına göre Tailscale’de işlenir; panelin içeriğini göremez. TabletDeck hesabınız ona gönderilmez', 'Yurt dışı'],
         ['GitHub', 'Yeni sürüm denetimi ve indirme (açılışta ve 6 saatte bir)', 'Bağlantı gereği IP adresi; hesap, anahtar ve panel verisi gönderilmez', 'Yurt dışı'],
         ['GitHub bildirim sayfası (herkese açık)', 'Yalnız “Geliştiriciye haber ver” ile taslağı açıp gönderirseniz', 'Yazdığınız başlık ve açıklama, uygulama sürümü; e-postanız ve rapor dosyası taslağa konmaz', 'Yurt dışı'],
         ['Microsoft winget kataloğu', 'Yüklü program güncellemeleri denetlenirken', 'Bilgisayardaki winget aracının standart sorgusu; hesap bilgisi yok', 'Yurt dışı'],
@@ -130,13 +140,13 @@ ${liste([
 <h2>4. Hangi veri, hangi amaçla, hangi hukuki sebeple</h2>
 ${tablo(['Veri', 'Amaç', 'Hukuki sebep (KVKK m.5/2)'], [
   ['Kullanıcı adı, ad soyad, parola özeti; verdiyseniz e-posta ve telefon', 'hesabınızı açmak, kimliğinizi doğrulamak, size ulaşmak', '(c) sözleşmenin kurulması ve ifası'],
-  ['Hesaptaki kişiselleştirme, panel yedeği ve bağlantı durumu', 'panelinizi saklamak ve geri getirmek, bağlantının çalıştığını göstermek', '(c) sözleşmenin ifası'],
+  ['Panel yedeği, bilgisayar kaydı ve bağlantı durumu', 'panelinizi saklamak ve geri getirmek, cihazınızı yalnız kendi bilgisayarınıza bağlamak', '(c) sözleşmenin ifası'],
   ['IP adresi, tarayıcı ya da bilgisayar adı, oturumlar, giriş denemeleri', 'hesabınızı ve sistemi yetkisiz erişimden korumak', '(f) meşru menfaat: bilgi güvenliği'],
   ['Denetim kaydı, yasal metin onayı', 'yapılan işlemi ve onayı ispatlamak', '(e) bir hakkın tesisi, kullanılması veya korunması'],
   ['Hata bildiriminde yazdıklarınız', 'sorunu incelemek ve gidermek', '(f) meşru menfaat: hizmetin çalışır tutulması'],
   ['Yetkili kurumun kanuna dayanarak istediği kayıt', 'kanuni yükümlülüğü yerine getirmek', '(ç) hukuki yükümlülük'],
 ])}
-<p>Açık rızanıza dayanan bir işleme yapılmaz. Ad ve kullanıcı adı olmadan hesap açılamaz; e-posta ve telefon isteğe bağlıdır. Hakkınızda yalnız otomatik sistemlerle alınan bir karar yoktur.</p>
+<p>Açık rızanıza dayanan bir işleme yapılmaz. Hesap açmadan da programı bilgisayarınızda kullanabilirsiniz; uzaktan bağlanma, bilgisayarınızın yalnız size açılması için hesap ister. Ad ve kullanıcı adı olmadan hesap açılamaz; e-posta ve telefon isteğe bağlıdır. Hakkınızda yalnız otomatik sistemlerle alınan bir karar yoktur.</p>
 <h2>5. Toplama yöntemi</h2>
 <p>Veriler; hesap ve kayıt formları ile Uygulamaya girdiğiniz bilgiler, yüklediğiniz dosyalar ve bağlantı sırasında otomatik oluşan kayıtlar (IP adresi, tarayıcı bilgisi, işlem zamanları) aracılığıyla, tamamen veya kısmen otomatik yollarla, elektronik ortamda ve 4. bölümdeki hukuki sebeplere dayanılarak toplanır.</p>
 <h2>6. Aktarım</h2>
@@ -150,7 +160,7 @@ ${liste(['<b>Yetkili kamu kurumları ve yargı mercileri:</b> kanunun zorunlu k�
 ${liste(['kişisel veri işlenip işlenmediğini öğrenme,', 'kişisel verileriniz işlenmişse buna ilişkin bilgi talep etme,', 'kişisel verilerin işlenme amacını ve bunların amacına uygun kullanılıp kullanılmadığını öğrenme,', 'yurt içinde veya yurt dışında kişisel verilerin aktarıldığı üçüncü kişileri bilme,', 'kişisel verilerin eksik veya yanlış işlenmiş olması hâlinde bunların düzeltilmesini isteme,', 'KVKK m.7\'de öngörülen şartlar çerçevesinde kişisel verilerin silinmesini veya yok edilmesini isteme,', 'düzeltme, silme ve yok etme işlemlerinin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme,', 'işlenen verilerin münhasıran otomatik sistemler vasıtasıyla analiz edilmesi suretiyle aleyhinize bir sonucun ortaya çıkmasına itiraz etme,', 'kişisel verilerin kanuna aykırı olarak işlenmesi sebebiyle zarara uğramanız hâlinde zararın giderilmesini talep etme'])}
 <p>haklarına sahipsiniz.</p>
 <h2>9. Başvuru</h2>
-<p>Verilerinizi <b>Ayarlar → Sunucu hesabı</b> bölümünden kendiniz indirebilir ve hesabınızı silebilirsiniz. Diğer istekleriniz için Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ'e uygun olarak ${basvuruCumlesi(P)} başvurabilirsiniz. Başvuruda ad soyad, T.C. kimlik numarası (yabancılar için uyruk ve pasaport numarası), tebligat adresi, varsa e-posta ve telefon ile istek konusu bulunur; yazılı başvuru imzalanır.</p>
+<p>Verilerinizi <b>Ayarlar → Hesap</b> bölümünden kendiniz indirebilir ve hesabınızı silebilirsiniz. Diğer istekleriniz için Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ'e uygun olarak ${basvuruCumlesi(P)} başvurabilirsiniz. Başvuruda ad soyad, T.C. kimlik numarası (yabancılar için uyruk ve pasaport numarası), tebligat adresi, varsa e-posta ve telefon ile istek konusu bulunur; yazılı başvuru imzalanır.</p>
 <p>Başvurunuz en kısa sürede ve en geç 30 gün içinde ücretsiz sonuçlandırılır; işlemin ayrıca bir maliyeti gerektirmesi hâlinde Kişisel Verileri Koruma Kurulunca belirlenen tarifedeki ücret alınabilir. Başvurunuz reddedilir, yanıt yetersiz bulunur veya süresinde yanıt verilmezse, yanıtı öğrendiğiniz tarihten itibaren 30 ve her hâlde başvuru tarihinden itibaren 60 gün içinde Kurula şikâyette bulunabilirsiniz.</p>`,
       },
       {
@@ -171,11 +181,12 @@ ${P.ucuncu?.length ? `${tablo(['Hizmet', 'Ne zaman', 'Gönderilen', 'Konum'], P.
         id: 'kosullar', baslik: 'Kullanım koşulları', ozet: 'Kullanıcı sözleşmesi',
         html: () => `${ust}
 <h2>1. Taraflar ve konu</h2>
-<p>Bu koşullar, ${e(S.unvan)} ("${m}") tarafından sunulan ${ad} (${e(P.tanim)}) ile kullanıcı arasındaki ilişkiyi düzenler. Hesap oluşturarak veya Uygulamayı kullanarak bu koşulları kabul etmiş olursunuz.${P.ic ? ` Uygulama ${m} çalışanlarına ve ${m}'in yetkilendirdiği kişilere yönelik bir şirket içi araçtır; çalışanlar için iş sözleşmesi ve şirket iç düzenlemeleri de ayrıca geçerlidir.` : ''}</p>
+<p>Bu koşullar, ${e(S.unvan)} ("${m}") tarafından sunulan ${ad} (${e(P.tanim)}) ile kullanıcı arasındaki ilişkiyi düzenler. Hesap oluşturarak veya Uygulamayı kullanarak bu koşulları kabul etmiş olursunuz. Hesap isteğe bağlıdır; uzaktan bağlanma ve sunucuya yedekleme için gereklidir.${P.ic ? ` Uygulama ${m} çalışanlarına ve ${m}'in yetkilendirdiği kişilere yönelik bir şirket içi araçtır; çalışanlar için iş sözleşmesi ve şirket iç düzenlemeleri de ayrıca geçerlidir.` : ''}</p>
 <h2>2. Hesap ve güvenlik</h2>
 ${liste([
   'Kayıt sırasında doğru bilgi vermeyi kabul edersiniz. Hesabınız kayıtla hemen açılır; kurallara aykırı kullanımda hesap kapatılabilir.',
   'Parolanızı gizli tutmak ve başkalarıyla paylaşmamak sizin sorumluluğunuzdadır. Hesabınızla yapılan işlemler size ait sayılır.',
+  'Bilgisayarınızda bir cihazı onaylarsanız o cihaz bilgisayarınızı yönetebilir. Yalnız kendi cihazınızı, iki ekrandaki kod aynıysa onaylayın; kaybolan cihazı Ayarlar › Uzaktan erişim bölümünden kaldırın.',
   'Yetkisiz bir kullanım fark ederseniz derhal parolanızı değiştirin ve yöneticiye bildirin.',
 ])}
 <h2>3. Kabul edilebilir kullanım</h2>
@@ -192,7 +203,7 @@ ${liste([
 <h2>6. Fikri mülkiyet</h2>
 <p>Uygulamanın yazılımı, arayüzü, metinleri ve markası ${m}'e aittir. Girdiğiniz verilerin hakları size veya ilgili hak sahibine aittir; ${m} bunları yalnız hizmeti sunmak için işler. Ayrıntı: <b>Lisanslar</b>.</p>
 <h2>7. Hesabın kapatılması</h2>
-<p>Sunucu hesabınızı dilediğiniz zaman Ayarlar › Hesap bölümünden kalıcı olarak silebilirsiniz. Bu koşulların ihlali hâlinde ${m} hesabı askıya alabilir veya kapatabilir. Kapatma sonrası verilerin akıbeti <b>Gizlilik ve çerezler</b> bölümünde açıklanmıştır.</p>
+<p>Hesabınızı dilediğiniz zaman Ayarlar › Hesap bölümünden kalıcı olarak silebilirsiniz. Bu koşulların ihlali hâlinde ${m} hesabı askıya alabilir veya kapatabilir. Kapatma sonrası verilerin akıbeti <b>Gizlilik ve çerezler</b> bölümünde açıklanmıştır.</p>
 <h2>8. Uygulanacak hukuk</h2>
 <p>Bu koşullar Türkiye Cumhuriyeti kanunlarına tabidir. Uyuşmazlıklarda ${m}'in merkezinin bulunduğu yer mahkemeleri ve icra daireleri yetkilidir; tüketici sıfatıyla hareket eden kullanıcıların 6502 sayılı Kanun'dan doğan hakları saklıdır.</p>
 <h2>9. Değişiklik</h2>

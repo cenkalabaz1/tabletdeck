@@ -8,8 +8,8 @@ using System.Text.RegularExpressions;
 
 namespace Alachem.TabletDeck;
 
-/// <summary>"Sunucuya yedekle": düzen, düğme, profil ve ayarların (belgeler ile bağlayan kişinin kişiselleştirmesi) yedeği. Kapalı başlar.
-/// Yedeğe girmez: parola özeti, oturum, iPad eşleştirme anahtarı, veritabanı bağlantısı, uygulama kataloğu, oyun kayıtları.
+/// <summary>Hesap uçları ve "Sunucuya yedekle": düzen, düğme, profil ve ayarların (belgeler ile bağlayan kişinin kişiselleştirmesi) yedeği. Kapalı başlar.
+/// Yedeğe girmez: parola özeti, oturum, cihaz anahtarı, veritabanı bağlantısı, uygulama kataloğu, oyun kayıtları.
 /// Geri yükleme önce bugünkü hâli bu bilgisayara yedekler, sonra program yeniden açılırken uygulanır: çalışan parçalar eski ayarı üstüne yazamaz.</summary>
 public static partial class SunucuYedek
 {
@@ -58,6 +58,7 @@ public static partial class SunucuYedek
     // ---- Yedek alma
     public static async Task<JsonObject> SimdiAsync()
     {
+        if (SunucuBaglantisi.AcikHesap is null && SunucuBaglantisi.Yeniden) throw new DeckHatasi("TabletDeck yeniden açılıyor.");
         if (!await Tek.WaitAsync(0)) throw new DeckHatasi("Yedek işi sürüyor.");
         try
         {
@@ -138,24 +139,31 @@ public static partial class SunucuYedek
         var a = SunucuBaglantisi.Ayar();
         return new JsonObject
         {
-            ["adres"] = SunucuBaglantisi.Adres ?? SunucuBaglantisi.Sunucumuz(), ["kullanici"] = J.S(a["kullanici"]), ["bagli"] = SunucuBaglantisi.OturumVar, ["otomatik"] = J.Dogru(a["otomatik"]),
+            ["adres"] = SunucuBaglantisi.Adres ?? SunucuBaglantisi.SunucuBul(), ["kullanici"] = J.S(a["kullanici"]), ["bagli"] = SunucuBaglantisi.OturumVar, ["otomatik"] = J.Dogru(a["otomatik"]),
             ["sonYedek"] = a["sonYedek"]?.DeepClone(), ["sonHata"] = J.S(a["sonHata"]), ["sonGeri"] = a["sonGeri"]?.DeepClone(), ["yerel"] = J.DiziYap(Yereller()),
         };
     }
 
     public static async Task<JsonObject> AlAsync(string yol) => yol switch
     {
+        "/api/giris" => new JsonObject { ["goster"] = !SunucuBaglantisi.OturumVar && !J.Dogru(SunucuBaglantisi.Ayar()["atla"]), ["adres"] = SunucuBaglantisi.Adres ?? SunucuBaglantisi.SunucuBul(), ["kullanici"] = J.S(SunucuBaglantisi.Ayar()["kullanici"]), ["legal"] = Uclar.YasalSurum },
         "/api/yedek" => Durum(), "/api/yedek/liste" => await SunucuBaglantisi.CagirAsync(HttpMethod.Get, "/api/yedek"),
         "/api/yedek/oturumlar" => await SunucuBaglantisi.CagirAsync(HttpMethod.Get, "/api/hesap/oturumlar"), "/api/yedek/iki-adim" => await SunucuBaglantisi.CagirAsync(HttpMethod.Get, "/api/hesap/iki-adim"), "/api/yedek/verilerim" => await SunucuBaglantisi.CagirAsync(HttpMethod.Get, "/api/hesap/verilerim"),
         // Sunucunun kendi yeni sürümü (yalnız yöneticiye)
         "/api/yedek/depo" => await SunucuBaglantisi.CagirAsync(HttpMethod.Get, "/api/depo"), _ => throw new DeckHatasi("Bilinmeyen yedek işlemi"),
     };
 
+    /// <summary>Başka hesap girdiyse program onun verisiyle yeniden açılır.</summary>
+    static JsonObject Girildi(IHostApplicationLifetime omur) { var d = Durum(); if (SunucuBaglantisi.Yeniden) { d["yeniden"] = true; YenidenAc(omur); } return d; }
+
     public static async Task<JsonObject> EylemAsync(string yol, JsonObject g, IHostApplicationLifetime omur, string? yerelHesap)
     {
         switch (yol)
         {
-            case "/api/yedek/baglan": return await SunucuBaglantisi.GirisAsync(J.S(g["adres"]), J.S(g["username"]), J.S(g["password"]), yerelHesap, J.S(g["code"])) is { } kod ? new JsonObject { ["kod"] = true, ["ileti"] = kod } : Durum();
+            case "/api/giris/ara": return await SunucuBaglantisi.AraAsync(J.S(g["adres"]));
+            case "/api/giris/atla": SunucuBaglantisi.AyarYaz(a => a["atla"] = true); return new JsonObject { ["ok"] = true };
+            case "/api/yedek/baglan": return await SunucuBaglantisi.GirisAsync(J.S(g["adres"]), J.S(g["username"]), J.S(g["password"]), yerelHesap, J.S(g["code"])) is { } kod ? new JsonObject { ["kod"] = true, ["ileti"] = kod } : Girildi(omur);
+            case "/api/yedek/kayit": await SunucuBaglantisi.KayitAsync(g, yerelHesap); return Girildi(omur);
             case "/api/yedek/sifre-unuttum": await SunucuBaglantisi.SifreUnuttumAsync(J.S(g["adres"]), J.S(g["username"])); return new JsonObject { ["ok"] = true };
             case "/api/yedek/sifre-yenile": await SunucuBaglantisi.SifreYenileAsync(J.S(g["adres"]), J.S(g["username"]), J.S(g["code"]), J.S(g["password"])); return new JsonObject { ["ok"] = true };
             case "/api/yedek/cik": await SunucuBaglantisi.CikisAsync(); return Durum();

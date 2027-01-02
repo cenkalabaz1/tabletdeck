@@ -45,9 +45,9 @@ public class WebTestleri(TestDb db) : IAsyncLifetime
     {
         await Al(Istemci(null), "/api/status", HttpStatusCode.Unauthorized);
         await Al(Istemci("yanlis"), "/api/status", HttpStatusCode.Unauthorized);
-        foreach (var y2 in new[] { "/API/pair", "/Api/status", "/API/hesap/durum" }) await Al(Istemci(null), y2, HttpStatusCode.Unauthorized);   // yol büyük harfle de korunur
+        foreach (var y2 in new[] { "/API/uzaktan", "/Api/status", "/API/hesap/durum" }) await Al(Istemci(null), y2, HttpStatusCode.Unauthorized);   // yol büyük harfle de korunur
         var e = await Gonder(Istemci(null), "/api/scan-stop", new { }, HttpStatusCode.Unauthorized);
-        Assert.Equal("Eşleştirme gerekli", J.S(e["error"]));
+        Assert.Contains("penceresinden", J.S(e["error"]));
         var s = await Al(Istemci(), "/api/status");
         Assert.Equal(Environment.ProcessId, (int)J.Sayi(s["serverPid"])!);
         Assert.NotNull(s["modules"]);
@@ -59,19 +59,6 @@ public class WebTestleri(TestDb db) : IAsyncLifetime
         var y = await Istemci(null).GetStringAsync("/yasal.html");
         Assert.Contains("/yasal.js", y);
         Assert.Equal(HttpStatusCode.OK, (await Istemci(null).GetAsync("/yasal.js")).StatusCode);
-    }
-
-    [Fact]
-    public async Task Eslestirme_anahtari_yenilenince_eskisi_gecmez()
-    {
-        try
-        {
-            var yeni = J.S((await Gonder(Istemci(), "/api/pair-yenile", new { }))["token"])!;
-            Assert.NotEqual(TestDb.Anahtar, yeni); Assert.Equal(yeni, File.ReadAllText(Veri.Yol("pairing.key")));
-            await Al(Istemci(), "/api/status", HttpStatusCode.Unauthorized);
-            Assert.DoesNotContain(TestDb.Anahtar, (await Al(Istemci(yeni), "/api/pair")).ToJsonString());
-        }
-        finally { File.WriteAllText(Veri.Yol("pairing.key"), TestDb.Anahtar); Uclar.AnahtarHazirla(); }
     }
 
     [Fact]

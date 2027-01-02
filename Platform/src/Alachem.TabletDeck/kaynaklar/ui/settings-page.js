@@ -5,13 +5,14 @@ import{views}from'./dialogs.js';
 import{renderers}from'./renderers.js';
 import{isRunning,ham,dilDugme,DIL,cevir,onPc}from'./core.js';
 import'./guncelleme.js';
+import{girisEkrani}from'./giris.js';
 
 const SECTIONS=[
   ['gorunum','Görünüm','tema','Tema, renk ve pano düzeni'],
-  ['hesap','Hesap','hesap','Giriş ve kişiselleştirme eşitlemesi'],
+  ['hesap','Hesap','hesap','Giriş, yedek ve güvenlik'],
   ['baslangic','Başlangıç ve kurulum','tepsi','Windows açılışı, pencere, kurulum'],
   ['oyun','Oyun modu ve tuşlar','oyun','Oyun açılınca yapılanlar, kısayollar'],
-  ['baglanti','Tablet ve telefon','tv','Aynı ağdan ya da uzaktan bağlan'],
+  ['baglanti','Uzaktan erişim','tv','Nerede olursan ol bağlan'],
   ['gerekli','Gerekli uygulamalar','kutuphane','Özelliklerin kullandığı programlar'],
   ['destek','Güncelleme ve destek','guncel','Sürüm, geliştiriciye haber ver'],
   ['yasal','Gizlilik ve yasal','yasal','KVKK, çerezler, kullanım koşulları'],
@@ -99,12 +100,9 @@ function kisayolPaneli(){const ADLAR=[['gameMode','Oyun modunu aç / kapat'],['q
 function checkRow(box,title,desc){const l=el('label','','settings-check');const t=el('span');t.append(el('b',title));if(desc)t.append(el('small',desc));l.append(box,t);return l;}
 
 function hesap(){
-  const me=state.account?.me;
-  const info=el('div','','settings-account');
-  const av=el('span',(me?.name||me?.username||'?').trim().charAt(0).toLocaleUpperCase('tr-TR'),'deck-avatar big');
-  const t=el('div');t.append(me?ham(el('b',me.name)):el('b','Giriş yapılmadı'),el('small',me?'@'+me.username:'Hesap isteğe bağlıdır. Giriş yaparsan kişiselleştirmen hesabına kaydedilir; PC panelinde ve iPad’de aynı hesapla geri gelir.'));
-  info.append(av,t);
-  return[...(state.accountsOff?[]:[panel('Bu bilgisayardaki hesap','',info,row(click(me?'Hesabı yönet':'Giriş yap veya kayıt ol',()=>views.account(),'user','primary')))]),...yedek()];
+  // 1.0.16 ve öncesinin yerel hesabı: yalnız o bilgisayarda kuruluysa görünür, verisine ulaşılabilsin
+  const me=state.account?.me,eski=()=>panel('Bu bilgisayardaki eski hesap',me?'@'+me.username:'Önceki sürümde açılan hesabın kişiselleştirmesi yalnız bu bilgisayarda durur.',row(click(me?'Hesabı yönet':'Eski hesapla gir',()=>views.account(),'user')));
+  return[...yedek(),...(state.accountsOff===false?[eski()]:[])];
 }
 
 function baslangic(){
@@ -125,7 +123,7 @@ function baslangic(){
       checkRow(cek,'Hızlı panel','Ekranın kenarındaki ince tutamağa bas: saat, müzik, ses, CPU/RAM, sıcaklık, ağ ve alt menü küçük kutular halinde açılır. Fare çıkınca kapanır; tam ekran oyunda tutamak gizlenir.'),field('Hızlı panelin yeri',yer)));
   }
   out.push(panel('Kurulum ve kontroller','Seçili gösterge kısayolu dışında klavye tuşları okunmaz. Yönetici yetkisi ve ekran kaydı otomatik başlatılmaz.',
-    row(click('Kurulumu yeniden düzenle',()=>views.onboarding(),'settings'),click('Gerekli uygulamalar',()=>views.requirements(),'download'),click('Tuş atama',()=>views.shortcut(),'keyboard'),click('Çalışma kontrolleri',()=>views.work(),'pause'),click('Görünümler',()=>views.profiles(),'grid'))));
+    row(click('Kurulumu yeniden düzenle',()=>views.onboarding(),'settings'),click('Tanıtımı yeniden izle',()=>Tanitim.ac(),'refresh'),click('Gerekli uygulamalar',()=>views.requirements(),'download'),click('Tuş atama',()=>views.shortcut(),'keyboard'),click('Çalışma kontrolleri',()=>views.work(),'pause'),click('Görünümler',()=>views.profiles(),'grid'))));
   out.push(panel('Kapat','TabletDeck ve ona ait yardımcılar kapanır.',row(click('Tamamen kapat',async()=>{if(confirm('TabletDeck ve ona ait yardımcılar kapatılsın mı?')){await api('quit',{});notify('TabletDeck kapatıldı.');}},'close','quiet danger'))));
   return out;
 }
@@ -145,79 +143,57 @@ function oyun(){
   return out;
 }
 
+// Uzaktan bağlantı: cihaz sunucunun sayfasında aynı hesapla girer, bu bilgisayarda onaylanır. Karekodda gizli bilgi yoktur.
 function baglanti(){
-  const st=$('#connection')?.textContent?.trim()||'Yerel panel';
-  return[panel('Tablet ve telefon','Cihaz doğrudan bu bilgisayara bağlanır, sunucu gerekmez. Bağlantı anahtar içerir; paylaşma.',el('p','Durum: '+st,'hint'),row(click('Cihaz bağla',()=>views.pair(),'tablet','primary'),click('Çalışan uygulamalar',()=>views.processes(),'apps'))),uzaktan()];
-}
-
-// Uzaktan bağlantı: üç adım, her biri tamamlanınca işaretlenir. Cihaz doğrudan bu bilgisayara bağlanır; yalnız aynı Tailscale hesabındakiler girer.
-function uzaktan(){
-  const liste=el('ol','','uzak-adimlar'),son=el('p','Denetleniyor…','uzak-durum');son.setAttribute('role','status');
-  const indir=el('a','Tailscale’i indir');indir.href='https://tailscale.com/download';indir.target='_blank';indir.rel='noreferrer';
-  const adim=(baslik,yazi,...ek)=>{const li=el('li'),p=el('p',yazi,'hint');li.append(el('strong',baslik),p,...ek);liste.append(li);return{tamam:v=>{li.classList.toggle('tamam',v);if(v)li.setAttribute('aria-label',cevir(baslik)+': '+cevir('tamam'));else li.removeAttribute('aria-label');},yaz:t=>{if(p.textContent!==t)p.textContent=t;}};};
-  const kare=el('div','','uzak-kare');
-  const kur=adim('Tailscale’i kur','Bu bilgisayara ve tabletine ya da telefonuna kur. Ücretsiz.',indir),
-    gir=adim('İkisinde de aynı hesapla gir','Bilgisayarda Tailscale’i aç ve giriş yap.'),
-    okut=adim('Karekodu cihazının kamerasıyla okut','İkinci adım bitince karekod burada çıkar.',kare);
-  let eski='';
-  const yenile=async()=>{
-    let u;try{u=await api('uzaktan');}catch(e){son.textContent=e.message;return;}
-    kur.tamam(u.kurulu);indir.hidden=u.kurulu;gir.tamam(!!u.baglanti);okut.tamam(u.cihaz>0);
-    gir.yaz(u.hesap?'Bilgisayardaki hesap: '+u.hesap+'. Cihazında da bununla gir.':'Bilgisayarda Tailscale’i aç ve giriş yap.');
-    okut.yaz(u.baglanti?'Açılan sayfayı ana ekrana ekle. Windows izin sorarsa “Özel ağlar” için izin ver. Karekodu kimseyle paylaşma.':'İkinci adım bitince karekod burada çıkar.');
-    if(eski!==(u.qr||'')){eski=u.qr||'';kare.replaceChildren();if(u.qr){const k=document.importNode(new DOMParser().parseFromString(u.qr,'image/svg+xml').documentElement,true);k.setAttribute('role','img');k.setAttribute('aria-label',cevir('Bağlantı karekodu'));kare.append(k);}}
-    const t=(u.cihaz>0?'Bağlı cihaz: '+u.cihaz:u.baglanti?'Hazır, cihazını bekliyor.':'Henüz hazır değil.');if(son.textContent!==t)son.textContent=t;son.classList.toggle('hazir',!!u.baglanti);
-    sunucu.textContent=u.sunucu?'Sunucu hesabın bağlı: ayarların yedeklenir.':'Sunucu hesabın yok: bağlantı yine çalışır, yalnız yedek alınmaz.';
+  const n=el('div','','yedek');n.append(el('p','Yükleniyor…','hint'));let eski='';
+  const ciz=u=>{
+    const yeni=JSON.stringify(u);if(yeni===eski)return;eski=yeni;
+    if(!u.giris)return n.replaceChildren(panel('Uzaktan erişim','Tabletin ve telefonun dışarıdayken de bu bilgisayara bağlanır. Hesap ister: yalnız aynı hesapla giren kendi cihazların bağlanır.',row(click('Uzaktan bağlan',async()=>{if(!await girisEkrani({uzak:true}))return;ciz(await api('uzaktan'));},'tablet','primary'))));
+    const hazir=u.tailscale==='hazir',durum=el('p',!hazir?(u.tailscale==='yok'?'Bu bilgisayarda Tailscale kurulu değil. Kur ve giriş yap.':'Tailscale kapalı ya da giriş yapılmamış. Aç ve giriş yap.'):u.qr?'Hazır. Karekodu cihazının kamerasıyla okut.':'Sunucunun adresi bulunamadı. Tailscale davetini kabul ettiğini denetle.','uzak-durum'+(u.qr?' hazir':''));durum.setAttribute('role','status');
+    const ic=[durum];
+    if(u.tailscale==='yok'){const a=el('a','Tailscale’i indir');a.href='https://tailscale.com/download';a.target='_blank';a.rel='noreferrer';ic.push(a);}
+    if(u.qr){const kare=el('div','','uzak-kare'),k=document.importNode(new DOMParser().parseFromString(u.qr,'image/svg+xml').documentElement,true);k.setAttribute('role','img');k.setAttribute('aria-label',cevir('Bağlantı karekodu'));kare.append(k);
+      const ol=el('ol','','uzak-adimlar');for(const t of['Cihazında Tailscale’i kur ve aç.','Karekodu okut, açılan sayfada bu hesapla gir.','Bilgisayarını seç, sonra burada onayla.'])ol.append(el('li',t));
+      const yan=el('div','','uzak-yan');yan.append(kare,ol);ic.push(yan);}
+    const tarih=s=>new Date(s*1000).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'}),liste=el('div','','yedek-liste');
+    for(const c of u.cihazlar){const s=el('div','','yedek-satir'),t=el('span');t.append(ham(el('b',c.ad)),el('small','Son bağlantı: '+tarih(c.son)));s.append(t,click('Kaldır',async()=>{if(confirm('Bu cihaz bir daha giremesin mi? Yeniden bağlanmak için karekodu okutman gerekir.'))ciz(await api('uzaktan/kaldir',{id:c.id}));}));liste.append(s);}
+    n.replaceChildren(panel('Uzaktan erişim','Bağlantı Tailscale ile uçtan uca şifrelidir ve doğrudan bilgisayarına kurulur; panelin sunucumuzdan geçmez.',...ic),
+      panel('Bağlı cihazlar',u.cihazlar.length?'':'Henüz bağlı cihaz yok.',liste),el('p','Yalnız bu hesapla giren ve burada onayladığın cihazlar bağlanır. Sunucunun yöneticisi de bağlanamaz. 90 gün kullanılmayan cihaz kendiliğinden silinir.','hint'));
+    uzakOnay(u.bekleyen);
   };
-  const sunucu=el('p','','hint');
-  yenile();
-  const sayac=setInterval(()=>{if(!son.isConnected)clearInterval(sayac);else if(!document.hidden&&son.offsetParent)yenile();},5000);   // bölüm kapanınca durur
-  return panel('Uzaktan bağlantı','Dışarıdayken de tabletinden ya da telefonundan bağlan.',son,liste,
-    el('p','Yalnız senin Tailscale hesabındaki cihazlar girebilir. Bağlantı uçtan uca 256 bit şifrelidir, sunucumuzdan geçmez.','hint'),sunucu);
+  if(!onPc)return[panel('Uzaktan erişim','Cihazlar bilgisayardaki TabletDeck’ten eklenir ve kaldırılır.')];
+  const yenile=()=>api('uzaktan').then(ciz).catch(e=>{eski='';n.replaceChildren(panel('Uzaktan erişim','',el('p',e.message,'hint')));});yenile();
+  const sayac=setInterval(()=>{if(!n.isConnected)clearInterval(sayac);else if(!document.hidden)yenile();},5000);   // bölüm kapanınca durur
+  return[n];
 }
+// Bağlanmak isteyen cihaz: hangi ekran açık olursa olsun bilgisayarda sorulur. Yanıtlanmazsa iki dakikada düşer.
+const sorulan=new Set();
+export function uzakOnay(liste){
+  const i=(liste||[]).find(x=>!sorulan.has(x.id));if(!i||!onPc)return;
+  if(document.querySelector('.bagla-onay')?.open)return;sorulan.add(i.id);
+  const d=el('dialog','','bagla-onay'),kod=el('strong',i.kod.slice(0,3)+' '+i.kod.slice(3),'bagla-kod');kod.translate=false;d.setAttribute('aria-label','Cihaz onayı');
+  const yanit=(ad,kabul,cls)=>click(ad,async()=>{try{await api('uzaktan/onay',{id:i.id,kabul});if(kabul)notify('Cihaz bağlandı.');}finally{d.close();}},'',cls);
+  const hayir=yanit('Reddet',false,'secondary'),evet=yanit('Bağlansın',true,'primary');
+  d.append(el('h2','Bu cihaz bağlansın mı?'),ham(el('p',i.ad+' · '+i.ip,'bagla-ad')),kod,el('p','Kod, cihazın ekranındakiyle aynı olmalı. Sen bağlanmıyorsan reddet ve parolanı değiştir.','hint'),row(hayir,evet));
+  d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();hayir.focus();
+}
+views.pair=()=>openSettings('baglanti');
 
 function destek(){
   const b=(label,action,symbol)=>{const n=button(label,action,symbol,'secondary');return n;};   // genel tıklama işleyicisi (app.js) çalıştırır
   return[panel('Güncelleme ve destek','',row(b('Güncellemeleri denetle','destek-update','download'),b('Geliştiriciye haber ver','destek-report','info'),b('TabletDeck hakkında','about','apps')))];
 }
 
-// Sunucu hesabı: isteğe bağlı, kapalı başlar. Yalnız bu bilgisayardan yönetilir (iPad'de yalnız açıklama çıkar).
+// TabletDeck hesabı: giriş giris.js'tedir; burada yedek, güvenlik ve veriler. Yalnız bu bilgisayardan yönetilir.
 function yedek(){
   const tarih=s=>s?new Date(s*1000).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'}):'Henüz yok';
-  const ANLAT='Düzen, düğme, profil ve ayarların sunucudaki hesabında da dursun. Parolan, oturumun ve iPad eşleştirme anahtarın gönderilmez. Sunucu kapalıyken TabletDeck aynen çalışır. Tablet ve telefonun bağlanması sunucudan geçmez.';
+  const ANLAT='Uzaktan bağlanmak ve ayarlarını hesabında saklamak için. Sunucu kapalıyken de TabletDeck bu bilgisayarda çalışır.';
   const n=el('div','','yedek');n.append(el('p','Yükleniyor…','hint'));
-  const geri=async(g,soru='Bugünkü düzen ve ayarların hesabındakiyle değişecek, sonra TabletDeck yeniden açılır. Sürsün mü?')=>{if(!confirm(soru))return;await api('yedek/geri',{...g,confirm:true});n.replaceChildren(panel('Sunucu hesabı','',el('p','Ayarların geliyor. TabletDeck yeniden açılıyor…')));};
+  const geri=async(g,soru='Bugünkü düzen ve ayarların hesabındakiyle değişecek, sonra TabletDeck yeniden açılır. Sürsün mü?')=>{if(!confirm(soru))return;await api('yedek/geri',{...g,confirm:true});n.replaceChildren(panel('TabletDeck hesabı','',el('p','Ayarların geliyor. TabletDeck yeniden açılıyor…')));};
   // Yeni bağlanan bilgisayar: hesapta ayar varsa önce o sorulur, yoksa boş bilgisayarın kaydı en yenisi olur ve eskisini gizlerdi
-  const ilkBag=async d=>{
-    if(d.otomatik)return ciz(d);
-    const[y]=(await api('yedek/liste')).yedekler;d=await api('yedek/otomatik',{enabled:true});ciz(d);
+  const ilkBag=async()=>{
+    const[y]=(await api('yedek/liste')).yedekler,d=await api('yedek/otomatik',{enabled:true});ciz(d);
     if(y)try{await geri({id:y.id},`Hesabında ${tarih(Date.parse(y.zaman)/1000)} tarihli ayarların var (${y.bilgisayar}). Bu bilgisayara getirilsin mi? TabletDeck yeniden açılır.`);}catch(e){ciz(await api('yedek/otomatik',{enabled:false}));throw e;}
-  };
-  // Şifremi unuttum: istek yöneticiye gider, onun verdiği kodla yeni şifre konur. Adres giriş ekranında yazılandır.
-  const sifre=(d,kod)=>{
-    const kim=input(d.kullanici||'','text',''),mesaj=el('p'),f=el('form','','sifre-form');kim.autocomplete='username';kim.spellcheck=false;kim.maxLength=100;kim.required=true;mesaj.setAttribute('role','status');
-    const yaz=(t,hata)=>{mesaj.className=hata?'yedek-hata':'yedek-tamam';mesaj.textContent=t;},git=b=>()=>sifre({...d,kullanici:kim.value.trim()},b);
-    const gonder=button(kod?'Şifreyi değiştir':'İstek gönder','','','primary'),geriDon=click('Geri',()=>bagla({...d,kullanici:kim.value.trim()}));gonder.type='submit';geriDon.type='button';
-    const alan=(ad,tur,oto,uzun)=>{const g=input('',tur);g.autocomplete=oto;g.maxLength=uzun;g.required=true;g.spellcheck=false;return[field(ad,g),g];};
-    const[kodAlani,kodu]=alan('Kod','text','one-time-code',20),[yeniAlani,yeni]=alan('Yeni şifre','password','new-password',256),[tekrarAlani,tekrar]=alan('Yeni şifre (tekrar)','password','new-password',256);
-    kodu.placeholder='XXXX-XXXX';kodu.className='kod';yeni.placeholder='En az 15 karakter';
-    f.onsubmit=async e=>{e.preventDefault();yaz('');const username=kim.value.trim();
-      if(kod&&yeni.value!==tekrar.value)return yaz('Şifreler aynı değil.',true);
-      gonder.disabled=true;try{
-        if(kod){await api('yedek/sifre-yenile',{adres:d.adres,username,code:kodu.value,password:yeni.value});bagla({...d,kullanici:username,sonHata:''},'Şifren değişti. Yeni şifrenle gir.');}
-        else{await api('yedek/sifre-unuttum',{adres:d.adres,username});yaz('Bu adla bir hesap varsa isteğin yöneticiye gitti; sana 8 haneli bir kod verecek. Kod gelmezse yazdığın adı denetle.');}
-      }catch(h){yaz(h.message,true);}finally{gonder.disabled=false;}};
-    const gecis=click(kod?'Kodum yok':'Kodum var',git(!kod));gecis.type='button';
-    f.append(field('Kullanıcı adı ya da e-posta',kim),...(kod?[kodAlani,yeniAlani,tekrarAlani]:[]),mesaj,row(gonder,gecis,geriDon));
-    n.replaceChildren(panel('Şifremi unuttum',kod?'Yöneticinin verdiği kodu ve yeni şifreni yaz. Kod 30 dakika geçerlidir.':'Kullanıcı adını ya da e-postanı yaz. Yöneticin sana 30 dakika geçerli bir kod verecek.',f));(kod&&kim.value?kodu:kim).focus();
-  };
-  const bagla=(d,ileti='')=>{
-    const kod=input('','text','6 hane ya da yedek kod'),kodAlani=field('Doğrulama kodu',kod);kod.autocomplete='one-time-code';kod.maxLength=20;kod.spellcheck=false;kodAlani.hidden=true;
-    const adres=input(d.adres||'','text','https://ad.ağ.ts.net:49754'),kim=input(d.kullanici||'','text',''),parola=input('','password','');adres.spellcheck=false;kim.autocomplete='username';parola.autocomplete='current-password';
-    n.replaceChildren(panel('Sunucu hesabı',ANLAT,field('Sunucu adresi',adres),field('Kullanıcı adı ya da e-posta',kim),field('Parola',parola),kodAlani,...(ileti?[el('p',ileti,'yedek-tamam')]:[]),el('p',d.sonHata||'Hesap sunucuda açılır. Parola saklanmaz; oturum bu Windows hesabına bağlı şifreli tutulur.','hint'),
-      row(click('Bağlan',async()=>{const r=await api('yedek/baglan',{adres:adres.value.trim(),username:kim.value.trim(),password:parola.value,code:kod.value});
-          if(r.kod){kodAlani.hidden=false;kod.focus();return notify(r.ileti);}parola.value='';await ilkBag(r);},'','primary'),
-        click('Şifremi unuttum',()=>{if(!adres.value.trim()){adres.focus();throw Error('Önce sunucu adresini yaz.');}sifre({...d,adres:adres.value.trim(),kullanici:kim.value.trim()},false);},'','sifre-unuttum'))));
   };
   // Sunucu hesabı: açık oturumlar, parola, verilerimi indir, hesabı sil
   const hesabim=ciz=>{
@@ -241,7 +217,7 @@ function yedek(){
           const kodlar=(await api('yedek/iki-adim/ac',{code:k.value})).codes.join('\n');
           ikiKutu.replaceChildren(el('p','Yedek kodların: telefonun yanında yoksa bunlarla girersin. Her biri bir kez geçer. Şimdi sakla, bir daha gösterilmez.','hint'),tekKod(kodlar),row(click('Dosyaya kaydet',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([kodlar],{type:'text/plain'}));a.download='tabletdeck-yedek-kodlar.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);})));},'','primary')));k.focus();})));};
     iki.ontoggle=()=>{if(iki.open)api('yedek/iki-adim').then(r=>ikiCiz(r.kalan)).catch(e=>ikiKutu.replaceChildren(el('p',e.message,'hint')));};
-    return panel('Güvenlik ve verilerin','Yalnız sunucudaki hesabını etkiler; TabletDeck hesapsız da çalışır.',
+    return panel('Güvenlik ve verilerin','Hesap sunucudadır; bu bilgisayardaki ayarların ayrı durur.',
       bolum('Parola değiştir',field('Şimdiki parola',eski),field('Yeni parola (en az 15 karakter)',yeni),field('Yeni parola, yeniden',yeni2),row(click('Parolayı değiştir',async()=>{
         if(yeni.value!==yeni2.value)throw Error('Parolalar aynı değil.');
         await api('yedek/parola',{current:eski.value,password:yeni.value});eski.value=yeni.value=yeni2.value='';notify('Parola değişti; diğer oturumlar kapatıldı.');}))),
@@ -251,12 +227,12 @@ function yedek(){
         if(!confirm('Hesabın kapansın ve sunucudaki verin 30 gün sonra silinsin mi?'))return;const d=await api('yedek/hesap-sil',{password:sil.value});notify('Hesap kapandı, 30 gün sonra silinecek.');ciz(d);}))));
   };
   const ciz=d=>{
-    if(!d.bagli)return bagla(d);
-    const oto=input('','checkbox');oto.checked=d.otomatik;oto.onchange=safe(async()=>{ciz(await api('yedek/otomatik',{enabled:oto.checked}));});
-    n.replaceChildren(panel('Sunucu hesabı',ANLAT,ham(el('p',`${d.kullanici} · ${d.adres}`,'yedek-adres')),el('p',`Son kayıt: ${tarih(d.sonYedek)}`),...(d.sonHata?[el('p',d.sonHata,'yedek-hata')]:[]),checkRow(oto,'Ayarlarımı hesabımda tut','TabletDeck açıkken, değişiklik oldukça saatte bir kaydedilir.'),
-      row(click('Ayarlarımı bu bilgisayara getir',async()=>{const[y]=(await api('yedek/liste')).yedekler;if(!y)return notify('Hesabında kayıtlı ayar yok.');await geri({id:y.id});}),click('Bağlantıyı kes',async()=>ciz(await api('yedek/cik',{}))))),hesabim(ciz));
+    if(!d.bagli)return n.replaceChildren(panel('TabletDeck hesabı','Hesap isteğe bağlıdır. Bu bilgisayarda hesapsız da çalışırsın; uzaktan bağlanmak için gerekir.',...(d.sonHata?[el('p',d.sonHata,'yedek-hata')]:[]),row(click('Giriş yap ya da hesap aç',async()=>{const r=await girisEkrani();if(r)ciz(r);},'user','primary'))));
+    const oto=input('','checkbox');oto.checked=d.otomatik;oto.onchange=safe(async()=>{if(oto.checked&&!d.sonYedek)await ilkBag();else ciz(await api('yedek/otomatik',{enabled:oto.checked}));});
+    n.replaceChildren(panel('TabletDeck hesabı',ANLAT,ham(el('p',`${d.kullanici} · ${d.adres}`,'yedek-adres')),el('p',`Son kayıt: ${tarih(d.sonYedek)}`),...(d.sonHata?[el('p',d.sonHata,'yedek-hata')]:[]),checkRow(oto,'Ayarlarımı hesabımda tut','TabletDeck açıkken, değişiklik oldukça saatte bir kaydedilir.'),
+      row(click('Ayarlarımı bu bilgisayara getir',async()=>{const[y]=(await api('yedek/liste')).yedekler;if(!y)return notify('Hesabında kayıtlı ayar yok.');await geri({id:y.id});}),click('Çıkış yap',async()=>{if(confirm('Çıkış yapılsın mı? Bağlı tablet ve telefonlar yeniden giriş yapana kadar giremez. Ayarların bu bilgisayarda kalır.'))ciz(await api('yedek/cik',{}));}))),hesabim(ciz));
   };
-  api('yedek').then(ciz).catch(e=>n.replaceChildren(panel('Sunucu hesabı',ANLAT,el('p',e.message,'hint'))));
+  api('yedek').then(ciz).catch(e=>n.replaceChildren(panel('TabletDeck hesabı',ANLAT,el('p',e.message,'hint'))));
   return[n];
 }
 
@@ -282,9 +258,9 @@ function draw(section){
   const page=$('#settings-view');page.replaceChildren();
   const layout=el('div','','settings-layout'+(bolumde?' bolumde':''));
   const nav=el('nav','','settings-nav');nav.setAttribute('aria-label','Ayar bölümleri');
-  const me=state.account?.me,kisi=el('button','','settings-kisi'+(current==='hesap'?' on':'')),kim=el('span');kisi.type='button';
-  kim.append(me?ham(el('b',me.name)):el('b','Hesap'),me?ham(el('small','@'+me.username)):el('small','Giriş ve sunucudaki ayarların'));
-  kisi.append(me?el('span',(me.name||me.username||'?').trim().charAt(0).toLocaleUpperCase('tr-TR'),'deck-avatar'):gorsel('menu-hesap'),kim);kisi.onclick=()=>openSettings('hesap');nav.append(kisi);
+  const me=state.live.server?.hesap,kisi=el('button','','settings-kisi'+(current==='hesap'?' on':'')),kim=el('span');kisi.type='button';
+  kim.append(me?ham(el('b',me)):el('b','Hesap'),el('small',me?'Giriş yapıldı':'Giriş yap ya da hesap aç'));
+  kisi.append(me?el('span',me.charAt(0).toLocaleUpperCase('tr-TR'),'deck-avatar'):gorsel('menu-hesap'),kim);kisi.onclick=()=>openSettings('hesap');nav.append(kisi);
   for(const[grup,idler]of GRUPLAR){nav.append(el('h3',grup));for(const[id,title,sym,desc]of idler.map(i=>SECTIONS.find(x=>x[0]===i))){const b=el('button','',id===current?'on':'');b.type='button';b.dataset.section=id;b.append(gorsel('menu-'+sym));const t=el('span');t.append(el('b',title),el('small',desc));b.append(t);if(id===current)b.setAttribute('aria-current','true');b.onclick=()=>openSettings(id);nav.append(b);}}
   const body=el('div','','settings-body'),cols=el('div','','settings-cols');cols.append(...BUILD[current]());
   const geri=button('Ayarlar','','back','secondary small settings-geri');geri.onclick=()=>openSettings();body.append(geri,cols);
@@ -327,7 +303,7 @@ function toolsSheet(){
   const groups=[
     ['Pano bölümleri',[['jump','favorites','game','Kısayollar'],['jump','system','cpu','Sistem'],['jump','music','music','Müzik'],['jump','focus','timer','Odak'],['jump','notes','note','Notlar']]],
     ['Pano',[['action','search','search','Ara'],['action','widgets','plus','Widget ekle'],['action','edit','edit',state.editing?'Düzenlemeyi bitir':'Düzenle'],['action','profiles','sun','Görünümler'],['action','work-controls','pulse','Çalışma kontrolleri']]],
-    ['Bilgisayar ve iPad',[['settings','gerekli','download','Gerekli uygulamalar'],['action','processes','apps','Çalışan uygulamalar'],['action','pair','tablet','iPad eşleştir'],['settings','baslangic','settings','Başlangıç ve kurulum'],['settings','baglanti','tablet','Tablet ve telefon']]],
+    ['Bilgisayar ve iPad',[['settings','gerekli','download','Gerekli uygulamalar'],['action','processes','apps','Çalışan uygulamalar'],['settings','baslangic','settings','Başlangıç ve kurulum'],['settings','baglanti','tablet','Uzaktan erişim']]],
     ['Hesap ve destek',[['settings','hesap','user','Hesap'],['action','destek-update','download','Güncelleme'],['action','destek-report','info','Geliştiriciye haber ver'],['action','about','grid','TabletDeck hakkında'],['settings','yasal','info','Gizlilik ve yasal']]],
   ];
   for(const[title,items]of groups){
@@ -352,7 +328,7 @@ export function updatePill(a){
   $('#deck-version').textContent=$('#surum-yeri').title;$('#pano-surum').textContent=a.current||'';
 }
 async function updateBadge(){const d=await api('destek/guncelleme');updatePill(d.app);return d;}
-Guncelleme.kur({ad:'TabletDeck',durur:'Ayarların ve iPad eşleştirmen durur.',dugme:$('#surum-yeri'),once:$('.karsilama'),cevir,kurar:onPc,baslat:async()=>{
+Guncelleme.kur({ad:'TabletDeck',durur:'Ayarların ve bağlı cihazların durur.',dugme:$('#surum-yeri'),once:$('.karsilama'),cevir,kurar:onPc,baslat:async()=>{
   kurHata='';
   try{const d=await api('destek/guncelleme');if(d.ready!==d.app.version){updatePill({...d.app,state:'iniyor',percent:0});await api('destek/guncelleme/indir',{});}window.chrome?.webview?.postMessage({type:'guncelle'});await api('destek/guncelleme/kur',{});}
   catch(e){kurHata=e.message;updatePill({...sonDurum,state:null});}

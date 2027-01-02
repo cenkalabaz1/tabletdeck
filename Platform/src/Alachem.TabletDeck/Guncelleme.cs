@@ -48,7 +48,7 @@ public static partial class Guncelleme
     /// <summary>Kur programı olmadıysa nedenini dosyaya bırakır; bir kez alınır.</summary>
     static void SonucAl() { if (!File.Exists(SonucYolu)) return; (durum, sonHata) = ("hata", "Son güncelleme kurulamadı: " + File.ReadAllText(SonucYolu).Trim()); File.Delete(SonucYolu); }
 
-    public static string Klasor => Veri.Yol("updates");
+    public static string Klasor => Veri.KokYol("updates");
     static string SonucYolu => Path.Combine(Klasor, "sonuc.txt");
     /// <summary>Geliştirme derlemesi (bin\Debug, bin\Release) güncellenmez.</summary>
     static bool GelistirmeDerlemesi => Veri.Uygulama.Contains(@"\bin\", StringComparison.OrdinalIgnoreCase);
@@ -173,7 +173,7 @@ public static partial class Guncelleme
 /// <summary>Setup'ın açık programdan kapanmasını istemesi (--kapat). Ad veri klasörüne bağlıdır: deneme kopyası kurulu programı kapatamaz.</summary>
 public static class KapanmaIstegi
 {
-    static string Iz => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Veri.Klasor.ToLowerInvariant())))[..16];
+    static string Iz => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Veri.Kok.ToLowerInvariant())))[..16];
     public static string KopyaAdi => @"Local\Alachem.TabletDeck." + Iz;
     static string OlayAdi => @"Local\Alachem.TabletDeck.Kapat." + Iz;
 

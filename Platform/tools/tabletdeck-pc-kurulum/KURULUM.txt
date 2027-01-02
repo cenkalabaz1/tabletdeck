@@ -8,20 +8,26 @@ Gerekenler
 İlk kurulum
 1. TabletDeck-Kur-<sürüm>.exe dosyasını çalıştır, Kur'a bas. Program Files'a kurulur; Windows bir kez yönetici izni ister. Başka program kurmak gerekmez.
 2. TabletDeck'i Başlat menüsünden aç.
-3. iPad ya da tablet için paneldeki "iPad eşleştir" düğmesini kullan. İkisi aynı ağda olmalı.
-   Bağlantı eşleştirme anahtarını içerir; başkasıyla paylaşma.
+3. Açılışta hesabınla gir ya da "Atla" de. Hesapsız da bu bilgisayarda tam çalışır.
+
+Tablet ve telefon bağlamak (hesap ister)
+1. Bilgisayara ve cihazına Tailscale kur, aç. Sunucunun Tailscale davetini kabul et.
+2. Ayarlar, Uzaktan erişim bölümündeki karekodu cihazınla okut.
+3. Açılan sayfada aynı TabletDeck hesabıyla gir, bilgisayarını seç.
+4. İki ekrandaki kod aynıysa bilgisayarda "Bağlansın"a bas. Bu bir kez yapılır; cihazı aynı bölümden kaldırabilirsin.
 
 Yeni sürüm
 Yukarıdaki sürüm düğmesi yeni sürümü GitHub'daki yayından kendisi bulur; "İndir ve kur" ile kurulur.
-Yeni TabletDeck-Kur dosyasını çalıştırmak da olur. Ayarların ve iPad eşleştirmen yerinde kalır. Windows yine yönetici izni ister.
+Yeni TabletDeck-Kur dosyasını çalıştırmak da olur. Ayarların ve bağlı cihazların yerinde kalır. Windows yine yönetici izni ister.
+1.0.16 ve öncesinden geçişte tablet ve telefonlar bir kez yeniden bağlanır; ev ağından eski bağlantı artık çalışmaz.
 1.0.1 ya da öncesinden geçişte eski ayarların bir kez veritabanından alınır; PostgreSQL'i bundan önce kaldırma.
 
 Kaldırma
-Windows Ayarlar, Uygulamalar, TabletDeck. Ayarların ve eşleştirmen, "Verilerimi de sil"i işaretlemezsen durur.
+Windows Ayarlar, Uygulamalar, TabletDeck. Ayarların ve bağlı cihazların, "Verilerimi de sil"i işaretlemezsen durur.
 
 Yeni bilgisayara geçiş
-TabletDeck sunucusu gerekir (isteğe bağlıdır, program onsuz tam çalışır). Eski bilgisayarda Ayarlar, Sunucuya yedekle, "Şimdi yedekle". Yeni bilgisayarda kur, aynı hesapla bağlan, yedeği geri yükle.
-iPad yeni bilgisayarla yeniden eşleştirilir.
+TabletDeck sunucusu gerekir (isteğe bağlıdır, program onsuz tam çalışır). Eski bilgisayarda Ayarlar, Hesap, "Şimdi yedekle". Yeni bilgisayarda kur, aynı hesapla gir, yedeği geri yükle.
+Tablet ve telefonunu yeni bilgisayara yeniden bağla.
 
 Bağlantı bilgisi %LOCALAPPDATA%\Alachem\Deck\gizli klasöründedir; paylaşma.
 

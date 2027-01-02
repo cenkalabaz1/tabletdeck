@@ -84,9 +84,9 @@ namespace TabletDeckKur
         static readonly string[][] Maddeler =
         {
             new[] { "Ne kurulur", "TabletDeck Program Files klasörüne kurulur; Windows bunun için bir kez yönetici izni ister. İzni yalnız dosyaları koyan adım kullanır, program yetkisiz çalışır. Başlat menüsüne, istersen masaüstüne kısayol konur. Açık TabletDeck kapatılır, kurulum bitince yeniden açılır." },
-            new[] { "Verilerin", "Ayarların ve iPad eşleştirmen bu bilgisayarda durur. Sunucu gerekmez; istersen ayarlarını kendi sunucuna yedeklersin." },
+            new[] { "Verilerin", "Ayarların bu bilgisayarda durur, hesapsız da çalışır. Tablet ve telefonunu uzaktan bağlamak için hesap açman gerekir." },
             new[] { "Güncellemeler", "Yeni sürüm ancak sen Güncelle düğmesine basınca kurulur. Windows yine izin ister; vermezsen eski sürüm çalışmayı sürdürür. İmzası doğrulanmayan sürüm kurulmaz. Yeni sürüm açılmazsa eskisi geri konur." },
-            new[] { "Kaldırma", "TabletDeck, Windows Ayarlar'daki Uygulamalar bölümünden kaldırılır. Ayarların ve iPad eşleştirmen durur; silinmesini istersen o pencerede ayrıca işaretlersin." },
+            new[] { "Kaldırma", "TabletDeck, Windows Ayarlar'daki Uygulamalar bölümünden kaldırılır. Ayarların ve bağlı cihazların durur; silinmesini istersen o pencerede ayrıca işaretlersin." },
             new[] { "Yasal metinler", "Kullanım koşulları ve kişisel veri metinleri uygulamanın içindedir." },
         };
         static Panel Kosullar()
@@ -133,7 +133,7 @@ namespace TabletDeckKur
             Git(Sayfa.Kuruluyor); var masaustu = _masaustu.Checked; string? hata = null;
             try { await Task.WhenAll(Task.Run(() => _kur(masaustu, s => BeginInvoke((Action)(() => _durum.Text = s)))), Task.Delay(800)); _bitti = true; }
             catch (Exception e) { hata = e is KurHatasi ? e.Message : "Beklenmeyen hata: " + e.Message; }
-            _sonuc.Text = hata ?? Ad + " " + _surum + " bu bilgisayara kuruldu." + (_acSorulur ? "" : "\n\nTabletDeck açıldı. iPad'i ilk kez bağlayacaksan paneldeki \"iPad eşleştir\" düğmesini kullan."); Git(Sayfa.Son);
+            _sonuc.Text = hata ?? Ad + " " + _surum + " bu bilgisayara kuruldu." + (_acSorulur ? "" : "\n\nTabletDeck açıldı. Tablet ya da telefon bağlamak için Ayarlar'daki \"Uzaktan erişim\" bölümünü aç."); Git(Sayfa.Son);
         }
 
         /// <summary>Kurulum sürerken pencere kapanmaz.</summary>

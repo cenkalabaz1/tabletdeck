@@ -17,9 +17,6 @@ public static class Cekmece
     static string? surecYan;
     public static bool Acik { get { lock (Kilit) return surec is { HasExited: false }; } }
 
-    /// <summary>Eşleştirme anahtarı değişti: pencere kapanır, işçi yenisiyle açar.</summary>
-    public static void Yenile() { lock (Kilit) { try { surec?.Kill(); } catch { } surec = null; } }
-
     public static void Esitle()
     {
         bool iste = !Dur.Istendi && Istendi && !Kapanis.Sessiz && !OyunModu.PaneliGizle; var yan = Yan;

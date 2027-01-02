@@ -9,22 +9,22 @@ using System.Text.RegularExpressions;
 
 namespace Alachem.TabletDeck;
 
-/// <summary>Özgün TabletDeck HTTP sözleşmesi (server.py Handler): X-Deck-Token eşleştirme anahtarı, özgün CSP, 2 KB üstü gzip, aynı uç adları ve yanıtlar.</summary>
+/// <summary>Özgün TabletDeck HTTP sözleşmesi (server.py Handler): X-Deck-Token anahtarı, özgün CSP, 2 KB üstü gzip, aynı uç adları ve yanıtlar.</summary>
 public static partial class Uclar
 {
-    public const string Surum = "1.0.16";
+    public const string Surum = "1.0.17";
     /// <summary>kaynaklar/yasal.js içindeki SURUM ile aynı olmalı: kayıtta bu sürümün onayı istenir.</summary>
-    public const string YasalSurum = "2027-01-02";
+    public const string YasalSurum = "2027-01-03";
     public const string Csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'";
     public static string Anahtar { get; private set; } = "";
     public static int Port { get; set; } = 8765;
     static readonly string[] Kategoriler = ["Hata / yanlış çalışıyor", "Arayüz", "Çökme / donma", "Performans", "Öneri", "Görüş", "Diğer"];
     const string BildirimSayfasi = "https://github.com/cenkalabaz1/tabletdeck/issues/new";
 
-    /// <summary>pairing.key: eski sürümle aynı dosya, böylece iPad eşleştirmesi korunur. Anahtar hiçbir yere yazdırılmaz.</summary>
+    /// <summary>pairing.key: yalnız bu bilgisayarın kendi pencereleri ve yardımcıları içindir, ağdan kabul edilmez. Hiçbir yere yazdırılmaz.</summary>
     public static void AnahtarHazirla()
     {
-        var dosya = Veri.Yol("pairing.key");
+        var dosya = Veri.KokYol("pairing.key");
         Anahtar = File.Exists(dosya) ? File.ReadAllText(dosya, Encoding.UTF8).Trim() : "";
         if (Anahtar.Length == 0)
         {
@@ -35,21 +35,20 @@ public static partial class Uclar
 
     public static string PanelAdresi => $"http://127.0.0.1:{Port}/";
 
-    /// <summary>Kaybolan tablet ya da telefon için: eski anahtarla bağlanan hiçbir cihaz giremez, bu bilgisayardaki pencereler yenisiyle açılır.</summary>
-    static void AnahtarYenile()
-    {
-        File.Delete(Veri.Yol("pairing.key")); AnahtarHazirla();
-        _ = Task.Run(async () => { await Task.Delay(500); Cekmece.Yenile(); Izleyici.Yenile(); Masaustu.Yenile(); });   // önce yanıt gitsin
-    }
-
+    /// <summary>Bu bilgisayar pairing.key ile, uzak cihaz yalnız kendi anahtarıyla girer.</summary>
     static bool Yetkili(HttpContext c)
     {
-        var gelen = Encoding.UTF8.GetBytes(c.Request.Headers["X-Deck-Token"].ToString());
-        return CryptographicOperations.FixedTimeEquals(gelen, Encoding.UTF8.GetBytes(Anahtar));
+        var gelen = c.Request.Headers["X-Deck-Token"].ToString();
+        return Burada(c) ? CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(gelen), Encoding.UTF8.GetBytes(Anahtar)) : UzakCihaz.Taninan(gelen);
     }
 
-    /// <summary>Tailscale'den gelen cihaz bu bilgisayarla aynı hesapta olmalı. Ev ağı ve bu bilgisayarın kendisi eskisi gibi yalnız anahtarla.</summary>
-    internal static async Task<bool> GirebilirAsync(HttpContext c) => c.Ip() is not { } ip || !TailscaleMi(ip.ToString()) || await TailscaleKimlik.BenimAsync(ip);
+    /// <summary>İstek buraya girebilir mi? Bu bilgisayar yerel adresiyle; ağdan yalnız Tailscale üzerinden ve burada bir TabletDeck hesabıyla giriş yapılmışken. Null: girer.</summary>
+    internal static string? GirisEngeli(HttpContext c)
+    {
+        if (Burada(c)) return c.Request.Host.Host is "localhost" or "127.0.0.1" or "[::1]" ? null : "Bu adres TabletDeck'in değil.";
+        if (!UzakCihaz.AgTamam(c.Ip()!, c.Connection.LocalIpAddress, c.Request.Host)) return "Bu bilgisayara yalnız Tailscale üzerinden bağlanılır.";
+        return SunucuBaglantisi.AcikHesap is null ? "Uzaktan bağlanmak için bilgisayarda TabletDeck hesabına giriş yapılmalı." : null;
+    }
 
     sealed class Yanit(int kod, byte[] govde, string tur)
     {
@@ -75,19 +74,25 @@ public static partial class Uclar
         try { await r.Body.WriteAsync(ham); } catch (Exception e) when (e is IOException or OperationCanceledException) { }
     }
 
-    /// <summary>Bütün yanıtlarda özgün güvenlik başlıkları; /api/ ve her POST için eşleştirme anahtarı; hesap uçlarında hata eşlemesi.</summary>
+    /// <summary>Bütün yanıtlarda özgün güvenlik başlıkları; giriş kapısı; /api/ ve her POST için anahtar; hesap uçlarında hata eşlemesi.</summary>
     public static void Koru(WebApplication app)
     {
         app.Use(async (c, next) =>
         {
             var r = c.Response;
             r.Headers.CacheControl = "no-store"; r.Headers.XContentTypeOptions = "nosniff"; r.Headers["Referrer-Policy"] = "no-referrer"; r.Headers.ContentSecurityPolicy = Csp;
-            if (!await GirebilirAsync(c)) { await Gonder(c, Yanit.Hata(403, "Bu bilgisayar yalnız sahibinin Tailscale hesabındaki cihazlara açık.")); return; }
+            if (GirisEngeli(c) is { } engel)
+            {
+                if (c.Request.Path.StartsWithSegments("/api") || !HttpMethods.IsGet(c.Request.Method)) { await Gonder(c, Yanit.Hata(403, engel)); return; }
+                r.StatusCode = 403; r.ContentType = "text/plain; charset=utf-8"; await r.WriteAsync("TabletDeck\n\n" + engel); return;   // tarayıcıda okunur yazı
+            }
             var yol = c.Request.Path.Value ?? "/";
             var post = HttpMethods.IsPost(c.Request.Method);
             if (!post && !HttpMethods.IsGet(c.Request.Method) && !HttpMethods.IsHead(c.Request.Method)) { await Gonder(c, Yanit.Hata(405, "İzin verilmeyen yöntem")); return; }
-            if ((c.Request.Path.StartsWithSegments("/api") || post) && !Yetkili(c)) { await Gonder(c, Yanit.Hata(401, post ? "Eşleştirme gerekli" : "PC’deki eşleştirme bağlantısını aç.")); return; }
-            if (c.Request.Path.StartsWithSegments("/api")) BaglantiDurumu.Goruldu(c);
+            // Henüz bağlı olmayan cihazın tek yolu: bilet bırakır, sonucunu sorar
+            var baglaniyor = post && !Burada(c) && yol is "/api/bagla" or "/api/bagla/durum";
+            if ((c.Request.Path.StartsWithSegments("/api") || post) && !baglaniyor && !Yetkili(c)) { await Gonder(c, Yanit.Hata(401, Burada(c) ? "Bu sayfayı TabletDeck penceresinden aç." : "Bu cihaz bağlı değil.")); return; }
+            if (c.Request.Path.StartsWithSegments("/api") && !baglaniyor) BaglantiDurumu.Goruldu(c);
             if (post)
             {
                 var origin = c.Request.Headers.Origin.ToString();
@@ -115,7 +120,7 @@ public static partial class Uclar
         });
     }
 
-    const string DosyaYolu = "/api/destek/guncelleme/dosya", YalnizBurada = "Sunucuya yedekleme yalnız TabletDeck'in kurulu olduğu bilgisayardan yönetilir.";
+    const string DosyaYolu = "/api/destek/guncelleme/dosya", YalnizBurada = "Hesap ve bağlı cihazlar yalnız TabletDeck'in kurulu olduğu bilgisayardan yönetilir.";
     /// <summary>İstek bu bilgisayardan mı? Sunucu adresi ve parolası ev ağından düz geçmesin.</summary>
     static bool Burada(HttpContext c) => c.Ip() is not { } ip || System.Net.IPAddress.IsLoopback(ip);
 
@@ -161,8 +166,10 @@ public static partial class Uclar
             ["/icon.svg"] = ("icon.svg", "image/svg+xml"), ["/icon.png"] = ("icon.png", "image/png"),
             ["/yasal.html"] = ("yasal.html", "text/html"), ["/widget.html"] = ("widget.html", "text/html"), ["/widget.js"] = ("widget.js", "text/javascript"), ["/mini.html"] = ("mini.html", "text/html"), ["/mini.js"] = ("mini.js", "text/javascript"), ["/yasal.js"] = ("yasal.js", "text/javascript"),
             ["/yasal.css"] = ("yasal.css", "text/css"), ["/surum-notu.json"] = ("surum-notu.json", "application/json"), ["/yasal-sayfa.js"] = ("yasal-sayfa.js", "text/javascript"),
+            ["/tanitim-ortak.js"] = ("tanitim-ortak.js", "text/javascript"), ["/tanitim-veri.js"] = ("tanitim-veri.js", "text/javascript"), ["/tanitim-ortak.css"] = ("tanitim-ortak.css", "text/css"),
         };
-        string[] ui = ["core.js", "icons.js", "renderers.js", "dialogs.js", "onboarding.js", "account.js", "settings-page.js", "traffic.js", "merge.js", "layout.js", "dil.js", "en.js", "guncelleme.js"];
+        for (var n = 1; n <= 4; n++) varliklar[$"/tanitim-{n}.svg"] = ($"tanitim-{n}.svg", "image/svg+xml");
+        string[] ui = ["core.js", "icons.js", "renderers.js", "dialogs.js", "onboarding.js", "account.js", "settings-page.js", "traffic.js", "merge.js", "layout.js", "giris.js", "baglan.js", "dil.js", "en.js", "guncelleme.js"];
         app.MapGet("/{**yol}", async (HttpContext c, string? yol) =>
         {
             var p = "/" + (yol ?? "");
@@ -188,7 +195,8 @@ public static partial class Uclar
         await Task.CompletedTask;
         switch (yol)
         {
-            case "/api/yedek" or "/api/yedek/liste" or "/api/yedek/oturumlar" or "/api/yedek/iki-adim" or "/api/yedek/verilerim" or "/api/yedek/depo": return Burada(c) ? Yanit.Json(200, await SunucuYedek.AlAsync(yol)) : Yanit.Hata(403, YalnizBurada);
+            case "/api/uzaktan": return Burada(c) ? Yanit.Json(200, UzakCihaz.Anlik()) : Yanit.Hata(403, YalnizBurada);
+            case "/api/giris" or "/api/yedek" or "/api/yedek/liste" or "/api/yedek/oturumlar" or "/api/yedek/iki-adim" or "/api/yedek/verilerim" or "/api/yedek/depo": return Burada(c) ? Yanit.Json(200, await SunucuYedek.AlAsync(yol)) : Yanit.Hata(403, YalnizBurada);
             case "/api/destek/guncelleme": return Yanit.Json(200, await Guncelleme.DenetleAsync());
             case "/api/destek/kategoriler": return Yanit.Json(200, new JsonObject { ["categories"] = J.DiziYap(Kategoriler), ["version"] = Surum });
             case "/api/status": return Yanit.Json(200, Durum_(c));
@@ -242,26 +250,10 @@ public static partial class Uclar
             }
             case "/api/startup": return Yanit.Json(200, new JsonObject { ["entries"] = Kutuphane.BaslangicListesi(), ["autolaunch"] = J.K(Kutuphane.ConfigKopya()["autolaunch"]) ?? new JsonArray(), ["sensorsAuto"] = false });
             case "/api/requirements": Kutuphane.GerekliYaz(); return new Yanit(200, File.ReadAllBytes(Veri.Yol("Gerekli-uygulamalar.txt")), "text/plain");
-            case "/api/pair":
-            {
-                var adresler = Adresler();
-                // "uzak": Tailscale adresi (100.64.0.0/10); aynı hesaptaki cihazlar ev dışından da açar. Sunucuyla ilgisi yoktur
-                JsonArray Bag(bool uzak) => J.DiziYap(adresler.Where(a => TailscaleMi(a) == uzak).Select(a => (JsonNode?)$"http://{a}:{Port}/#token={Anahtar}"));
-                return Yanit.Json(200, new JsonObject { ["links"] = Bag(false), ["uzak"] = Bag(true) });
-            }
-            case "/api/uzaktan":   // üç adımlı bağlanma ekranı; karekod anahtarı içerir, yalnız bu bilgisayarda gösterilir
-            {
-                if (!Burada(c)) return Yanit.Hata(403, "Cihaz ekleme yalnız TabletDeck'in kurulu olduğu bilgisayardan yapılır.");
-                var ben = await TailscaleKimlik.BenAsync(); var adres = ben is null ? null : Adresler().FirstOrDefault(TailscaleMi);
-                var bag = adres is null ? null : $"http://{adres}:{Port}/#token={Anahtar}";
-                return Yanit.Json(200, new JsonObject { ["kurulu"] = TailscaleKimlik.Kurulu, ["hesap"] = ben?.Ad, ["baglanti"] = bag, ["qr"] = bag is null ? null : Qr.Svg(bag), ["cihaz"] = BaglantiDurumu.CihazSay(true), ["sunucu"] = SunucuBaglantisi.OturumVar });
-            }
             default: return Yanit.Hata(404, "Bulunamadı");
         }
     }
 
-    /// <summary>Bu bilgisayarın ağ adresleri (IPv4).</summary>
-    internal static IEnumerable<string> Adresler() => Dns.GetHostAddresses(Dns.GetHostName()).Where(a => a.AddressFamily == AddressFamily.InterNetwork).Select(a => a.ToString()).Distinct().Where(a => !a.StartsWith("127.")).Order(StringComparer.Ordinal);
     internal static bool TailscaleMi(string ip) => IPAddress.TryParse(ip, out var a) && a.GetAddressBytes() is [100, >= 64 and < 128, _, _];
 
     static JsonObject Durum_(HttpContext c)
@@ -279,7 +271,8 @@ public static partial class Uclar
         d["gameMode"] = OyunModu.Anlik();
         d["focus"] = Masa.Odak();
         if (Sorgu(c, "sunucu") == "1") SunucuBaglantisi.Sor();
-        d["server"] = new JsonObject { ["connected"] = SunucuBaglantisi.Isik() };
+        d["server"] = new JsonObject { ["connected"] = SunucuBaglantisi.Isik(), ["hesap"] = SunucuBaglantisi.OturumVar ? J.S(SunucuBaglantisi.Ayar()["kullanici"]) : null };
+        if (Burada(c)) d["uzakBekleyen"] = UzakCihaz.Bekleyenler();
         d["appUpdate"] = Guncelleme.Durum();
         d["hotkeys"] = Kisayollar.Anlik();
         d["media"] = medya;
@@ -307,7 +300,7 @@ public static partial class Uclar
 
     static async Task<Yanit> GonderAsync(HttpContext c, DeckKimlik k, IHostApplicationLifetime omur, string yol, JsonObject body)
     {
-        if (yol.StartsWith("/api/yedek/"))
+        if (yol.StartsWith("/api/yedek/") || yol.StartsWith("/api/giris/"))
             return Burada(c) ? Yanit.Json(200, await SunucuYedek.EylemAsync(yol, body, omur, await KimAsync(c, k))) : Yanit.Hata(403, YalnizBurada);
         if (yol.StartsWith("/api/destek/"))
         {
@@ -319,8 +312,16 @@ public static partial class Uclar
                 default: return Yanit.Hata(404, "Bilinmeyen destek işlemi");
             }
         }
+        if (yol is "/api/uzaktan/onay" or "/api/uzaktan/kaldir")
+        {
+            if (!Burada(c)) return Yanit.Hata(403, YalnizBurada);
+            if (yol == "/api/uzaktan/onay") UzakCihaz.Karar(J.S(body["id"]), J.Dogru(body["kabul"])); else UzakCihaz.Kaldir(J.S(body["id"]));
+            return Yanit.Json(200, UzakCihaz.Anlik());
+        }
         switch (yol)
         {
+            case "/api/bagla" when !Burada(c): return Yanit.Json(200, await UzakCihaz.BaslatAsync(c.Ip()!, J.S(body["bilet"])));
+            case "/api/bagla/durum" when !Burada(c): return Yanit.Json(200, UzakCihaz.Sonuc(c.Ip()!, J.S(body["istek"])));
             case "/api/widgets": return Yanit.Json(200, Masa.Eylem(body));
             case "/api/setup": return Yanit.Json(200, Kurulum.Eylem(body));
             case "/api/launch": Kutuphane.Baslat(GerekS(body, "id")); break;
@@ -438,9 +439,6 @@ public static partial class Uclar
                     .Select(p => Path.Combine(p, "RivaTuner Statistics Server", "RTSS.exe")).FirstOrDefault(File.Exists) ?? throw new DeckHatasi("RivaTuner Statistics Server kurulu değil.");
                 Surec.Ac(exe); break;
             }
-            case "/api/pair-yenile":
-                if (!Burada(c)) return Yanit.Hata(403, "Eşleştirme anahtarı yalnız TabletDeck'in kurulu olduğu bilgisayardan yenilenir.");
-                AnahtarYenile(); return Yanit.Json(200, new JsonObject { ["token"] = Anahtar });
             case "/api/desktop-open": Masaustu.PanelAc(PanelAdresi, false, J.S(body["view"]) is "dashboard" or "tools" or "search" or "settings" or "account" or "monitor" ? J.S(body["view"]) : null); break;
             case "/api/desktop-mode": return Yanit.Json(200, Masaustu.KipDegistir(body["mode"]));
             case "/api/desktop-settings": return Yanit.Json(200, Masaustu.AyarDegistir(body));

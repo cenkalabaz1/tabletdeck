@@ -270,13 +270,6 @@ public static class Masaustu
 
     public static JsonObject Anlik() => new() { ["mode"] = kip, ["startup"] = BaslangicAcik(), ["autoRemote"] = OtoUzak, ["closeAction"] = KapatmaDavranisi, ["dropPanel"] = Cekmece.Istendi, ["dropSide"] = Cekmece.Yan, ["dropOpen"] = Cekmece.Acik, ["native"] = Veri.OkuNesne("desktop-status.json") };
 
-    /// <summary>Eşleştirme anahtarı değişti: pencere yenisiyle yeniden açılır.</summary>
-    public static void Yenile()
-    {
-        lock (Kilit) { if (surec is not { HasExited: false }) return; try { surec.Kill(); surec.WaitForExit(3000); } catch { } surec = null; }
-        PanelAc(Uclar.PanelAdresi);
-    }
-
     /// <summary>adres anahtarsızdır: anahtar komut satırında görünmesin diye ortam değişkeniyle verilir.</summary>
     public static bool PanelAc(string adres, bool arkaPlan = false, string? gorunum = null)
     {

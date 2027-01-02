@@ -7,7 +7,7 @@ namespace Alachem.TabletDeck;
 /// <summary>
 /// Giriş yapan kişinin TabletDeck kişiselleştirmesi (Veriler\hesap-verisi.json, kullanıcı adıyla). Panel geneli belgeler (Depo) iPad girişsiz
 /// kumanda edebilsin diye hesaba bölünmez; hesap yalnız kişiye ait görünümü ve küçük araçları taşır.
-/// Uçlar /api/hesap/ altında: eşleştirme anahtarı + hesap oturumu ister, hata eşlemesi Uclar.Koru'da.
+/// Uçlar /api/hesap/ altında: panel yetkisi + eski yerel hesap oturumu ister, hata eşlemesi Uclar.Koru'da.
 /// </summary>
 public static class HesapVerisi
 {
