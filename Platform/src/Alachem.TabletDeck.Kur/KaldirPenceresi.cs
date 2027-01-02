@@ -16,9 +16,9 @@ namespace KurOrtak
     {
         public readonly string Ad, Soru, Not; public readonly long Boy; public bool Secili; readonly string[] _klasorler;
         Kutu(string ad, string soru, string not, params string[] klasorler) { Ad = ad; Soru = soru; Not = not; _klasorler = klasorler; Boy = klasorler.Sum(Dosyalar.Boy); }
-        /// <param name="ne">Silinince ne gider: "ayarların ve oturumun".</param>
-        public static Kutu Veri(string klasor, string ne) { return new Kutu("Verilerim", "Verilerimi de sil", "Silinirse " + ne + " gider, geri alınamaz.", klasor); }
-        public static Kutu Yedek(string klasor) { return new Kutu("Sunucudan inen yedekler", "Sunucudan inen yedekleri de sil", "Silinirse bu bilgisayardaki şifreli kopyalar gider, geri alınamaz.", klasor); }
+        /// <param name="ne">Silinince bu bilgisayardan ne gider: "ayarların ve oturumun".</param>
+        /// <param name="geri">Hesaptan ne geri gelir, ne gelmez.</param>
+        public static Kutu Veri(string ne, string geri, params string[] klasorler) { return new Kutu("Bu bilgisayardaki verilerim", "Bu bilgisayardaki verilerimi de sil", "Silinirse " + ne + " gider. " + geri, klasorler); }
         public static Kutu Model(params string[] klasorler) { return new Kutu("İndirilen çeviri motoru", "İndirilen çeviri motorunu da sil", "Silinirse yeniden indirmen gerekir. Kendi kurduğun programlara (Ollama gibi) dokunulmaz.", klasorler); }
         public bool Var { get { return _klasorler.Any(Directory.Exists); } }
         public string Boyut { get { return Boy >= 1L << 30 ? (Boy / 1073741824.0).ToString("0.0") + " GB" : Boy >= 1L << 20 ? (Boy >> 20) + " MB" : "1 MB'tan az"; } }
@@ -51,7 +51,7 @@ namespace KurOrtak
                 var c = new CheckBox { Text = k.Soru + " (" + k.Boyut + ")", AutoSize = true, Margin = new Padding(0, 0, 0, 2) }; c.CheckedChanged += (o, e) => k.Secili = c.Checked;
                 p.Add(c); p.Add(Yazi(k.Not, 18, 16));
             }
-            p.Add(Yazi("Sunucudaki verilere ve yedeklere hiç dokunulmaz.", 0, 0));
+            p.Add(Yazi("Sunucudaki hesabına ve verilerine dokunulmaz.", 0, 0));
             Goster("Programı kaldır", ad + " kaldırılsın mı?", p);
             // Enter ve Esc vazgeçer: silmek için Kaldır'a basmak gerekir
             AcceptButton = CancelButton = _vazgec; _vazgec.Click += (o, e) => Close(); _sil.Click += async (o, e) => await Kaldir(); Shown += (o, e) => { Activate(); _vazgec.Focus(); };
@@ -83,7 +83,7 @@ namespace KurOrtak
             {
                 var silinen = new[] { "Program" }.Concat(_kutular.Where(k => k.Secili && !k.Var).Select(k => k.Ad)); p.Add(Yazi("Silindi: " + string.Join(", ", silinen) + ".", 0, 12));
                 var duran = _kutular.Where(k => k.Var).ToArray(); if (duran.Length > 0) p.Add(Yazi("Duruyor: " + string.Join(", ", duran.Select(k => k.Ad + (k.Secili ? " (bizim olmayan dosyalar)" : ""))) + ".", 0, 12));
-                p.Add(Yazi("Sunucudaki verilere ve yedeklere dokunulmadı.", 0, 12)); if (ek.Length > 0) p.Add(Yazi(ek, 0, 0));
+                p.Add(Yazi("Sunucudaki hesabına ve verilerine dokunulmadı.", 0, 12)); if (ek.Length > 0) p.Add(Yazi(ek, 0, 0));
             }
             Goster(hata == null ? "Kaldırma tamamlandı" : "Kaldırılamadı", hata == null ? _program + " bu bilgisayardan kaldırıldı." : "Nedeni aşağıda.", p);
             _sil.Visible = false; _vazgec.Text = "&Kapat"; _vazgec.Enabled = true; if (IsHandleCreated) _vazgec.Focus();

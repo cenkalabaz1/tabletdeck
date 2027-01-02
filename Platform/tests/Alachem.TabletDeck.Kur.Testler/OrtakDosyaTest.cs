@@ -9,7 +9,7 @@ public class OrtakDosyaTest
 {
     [Theory]
     [InlineData("KurOrtak.cs", "44b6aa22a286e86000437d61ec97bf8ecd1cc823a92af39c4261d083734c37f8")]
-    [InlineData("KaldirPenceresi.cs", "a4037148558b104a8c7f2c43990aa816f30b99db131d0e883cbac0c25172fec7")]
+    [InlineData("KaldirPenceresi.cs", "a2c5bf6b79d9b19d32b08405149734ddda058943dc051adfaf9062fa5b285ee5")]
     public void Dort_uygulamada_ayni(string dosya, string ozet)
     {
         var k = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(k, "src", "Alachem.TabletDeck.Kur"))) k = Path.GetDirectoryName(k)!;

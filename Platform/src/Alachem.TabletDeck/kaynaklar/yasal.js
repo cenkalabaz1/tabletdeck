@@ -78,7 +78,7 @@
         ['Hesaptaki kişiselleştirme (yalnız giriş yaptıysanız)', 'Yalnız bilgisayarınız (Veriler\\hesap-verisi.json); sunucuya yedeklemeyi açtıysanız kendi sunucunuz', 'Her değişiklikte üzerine yazılır; siz silene veya hesabınızı silene kadar.'],
         ['Güncelleme paketleri (yalnız siz indirirseniz)', 'Yalnız bilgisayarınız (Veriler\\updates)', 'Kişisel veri içermez; yeni paket eskisinin yerine geçer.'],
         ['Ağ trafiği geçmişi (yalnız ağ izleyicisini kurduysanız): uygulama adı, bağlandığı adresler, miktar', 'Yalnız bilgisayarınız', 'Dakikalık 3 gün, adresler 120 gün, uyarılar 180 gün, saatlik toplam 400 gün; süresi dolan kendiliğinden silinir.'],
-        ['Yerel bilgi dosyaları (tarama, sensör, oyun durumu, eşleştirme anahtarı)', 'Yalnız bilgisayarınız', 'Uygulama kaldırılana veya siz silene kadar; çoğu sürekli güncellenir.'],
+        ['Yerel bilgi dosyaları (tarama, sensör, oyun durumu, eşleştirme anahtarı)', 'Yalnız bilgisayarınız', 'Siz silene veya uygulamayı kaldırırken silmeyi seçene kadar; çoğu sürekli güncellenir.'],
         ['Bağlantı durumu (yalnız sunucuya giriş yaptıysanız)', 'TabletDeck sunucusu', 'Beş dakikada bir üzerine yazılır; hesap kapanınca silinir.'],
         ['Hata bildirimi', 'Masaüstündeki rapor dosyası ve denetim kaydı', 'Siz silene kadar; denetim kaydı 2 yıl.'],
       ],
