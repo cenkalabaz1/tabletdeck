@@ -12,7 +12,7 @@ namespace Alachem.TabletDeck;
 /// <summary>Özgün TabletDeck HTTP sözleşmesi (server.py Handler): X-Deck-Token eşleştirme anahtarı, özgün CSP, 2 KB üstü gzip, aynı uç adları ve yanıtlar.</summary>
 public static partial class Uclar
 {
-    public const string Surum = "1.0.11";
+    public const string Surum = "1.0.12";
     /// <summary>kaynaklar/yasal.js içindeki SURUM ile aynı olmalı: kayıtta bu sürümün onayı istenir.</summary>
     public const string YasalSurum = "2027-01-02";
     public const string Csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'";
@@ -156,9 +156,9 @@ public static partial class Uclar
             ["/"] = ("index.html", "text/html"), ["/app.js"] = ("app.js", "text/javascript"), ["/style.css"] = ("style.css", "text/css"),
             ["/icon.svg"] = ("icon.svg", "image/svg+xml"), ["/icon.png"] = ("icon.png", "image/png"),
             ["/yasal.html"] = ("yasal.html", "text/html"), ["/widget.html"] = ("widget.html", "text/html"), ["/widget.js"] = ("widget.js", "text/javascript"), ["/mini.html"] = ("mini.html", "text/html"), ["/mini.js"] = ("mini.js", "text/javascript"), ["/yasal.js"] = ("yasal.js", "text/javascript"),
-            ["/yasal.css"] = ("yasal.css", "text/css"), ["/yasal-sayfa.js"] = ("yasal-sayfa.js", "text/javascript"),
+            ["/yasal.css"] = ("yasal.css", "text/css"), ["/surum-notu.json"] = ("surum-notu.json", "application/json"), ["/yasal-sayfa.js"] = ("yasal-sayfa.js", "text/javascript"),
         };
-        string[] ui = ["core.js", "icons.js", "renderers.js", "dialogs.js", "onboarding.js", "account.js", "settings-page.js", "traffic.js", "merge.js", "layout.js", "dil.js", "en.js"];
+        string[] ui = ["core.js", "icons.js", "renderers.js", "dialogs.js", "onboarding.js", "account.js", "settings-page.js", "traffic.js", "merge.js", "layout.js", "dil.js", "en.js", "guncelleme.js"];
         app.MapGet("/{**yol}", async (HttpContext c, string? yol) =>
         {
             var p = "/" + (yol ?? "");
@@ -305,7 +305,6 @@ public static partial class Uclar
                 case "/api/destek/bildir": return await BildirAsync(c, k, body);
                 case "/api/destek/guncelleme/indir": return Yanit.Json(200, await Guncelleme.IndirAsync());
                 case "/api/destek/guncelleme/kur": return Yanit.Json(200, Guncelleme.Kur());
-                case "/api/destek/guncelleme/gecis-goruldu": return Yanit.Json(200, Guncelleme.GecisGoruldu());
                 default: return Yanit.Hata(404, "Bilinmeyen destek işlemi");
             }
         }

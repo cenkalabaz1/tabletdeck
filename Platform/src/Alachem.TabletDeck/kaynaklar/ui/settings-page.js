@@ -3,7 +3,8 @@
 import{state,el,button,field,input,select,icon,api,widget,config,notify,safe,dialog,THEMES,$,$$}from'./core.js';
 import{views}from'./dialogs.js';
 import{renderers}from'./renderers.js';
-import{isRunning,ham,dilDugme,DIL,cevir}from'./core.js';
+import{isRunning,ham,dilDugme,DIL,cevir,onPc}from'./core.js';
+import'./guncelleme.js';
 
 const SECTIONS=[
   ['gorunum','Görünüm','sun','Tema, renk ve pano düzeni'],
@@ -186,7 +187,8 @@ function uzaktan(){
 
 function destek(){
   const b=(label,action,symbol)=>{const n=button(label,action,symbol,'secondary');return n;};   // genel tıklama işleyicisi (app.js) çalıştırır
-  return[panel('Güncelleme ve destek','',row(b('Güncellemeleri denetle','destek-update','download'),b('Geliştiriciye haber ver','destek-report','info'),b('TabletDeck hakkında','about','apps')))];
+  const paket=button('Paket dosyası seç','','folder','secondary');paket.onclick=paketSec;
+  return[panel('Güncelleme ve destek','',row(b('Güncellemeleri denetle','destek-update','download'),...(onPc?[paket]:[]),b('Geliştiriciye haber ver','destek-report','info'),b('TabletDeck hakkında','about','apps')))];
 }
 
 // Sunucuya yedekle: isteğe bağlı, kapalı başlar. Yalnız bu bilgisayardan yönetilir (iPad'de yalnız açıklama çıkar).
@@ -347,31 +349,24 @@ function toolsSheet(){
   // Pencere açan öğeler bu sayfanın yerine açılır; bölüme gitme ve Düzenle bu sayfayı kapatır.
   d.addEventListener('click',e=>{if(e.target.closest('.tools-tile[data-action],.tools-tile[data-jump]'))d.close();});
 }
-// Sol menüdeki Güncelleme öğesi: açılışta ve 6 saatte bir sessizce denetlenir. Yeni sürüm (ya da indirilmiş hazır sürüm) varsa
-// öğe vurgulanır, "1" rozeti çıkar. Yeni sürümün ilk açılışında "Yenilikler" (eski → yeni, notlar) bir kez gösterilir.
-// Üst çubuktaki güncelleme yeri: sürüm ve durum. Durum her cihaza /api/status ile gelir, denetlemeyi yalnız updateBadge başlatır.
-let pillKey='';
+// Güncelleme: görünüşü guncelleme.js'tedir (dört uygulamada aynı). Durum her cihaza /api/status ile gelir; denetleme açılışta ve 6 saatte birdir. Yalnız programın kurulu olduğu bilgisayardan kurulur.
+let pillKey='',kurHata='',sonDurum=null;
 export function updatePill(a){
-  if(!a)return;const key=JSON.stringify(a);if(key===pillKey)return;pillKey=key;
-  const b=$('#surum-yeri'),run=a.state==='iniyor'||a.state==='kuruluyor',yeni=a.version||'';
-  b.className='surum-yeri'+(run?' suruyor':yeni?' yeni':'');
-  b.children[1].textContent=yeni?'Güncelleme':a.checked?'Güncel':`Sürüm ${a.current}`;
-  b.children[2].textContent=a.state==='iniyor'?`iniyor %${a.percent}`:a.state==='kuruluyor'?'kuruluyor':a.state==='hata'?'kurulamadı':'';b.children[2].hidden=!b.children[2].textContent;
-  b.title=yeni?`Yeni sürüm ${yeni}`:`Sürüm ${a.current}`;b.setAttribute('aria-label',`${b.children[1].textContent}. ${b.title}`);
-  for(const x of $$('.deck-update,.dock-update')){x.classList.toggle('has-update',!!yeni);x.querySelector('.deck-badge').hidden=!yeni;}
-  $('#deck-version').textContent=b.title;
+  if(!a)return;const key=JSON.stringify([a,kurHata]);if(key===pillKey)return;pillKey=key;sonDurum=a;
+  Guncelleme.goster({var:!!a.version,kurulu:a.current,denetlendi:a.checked,surum:a.version,tarih:a.date,notlar:a.notes,durum:a.state||(kurHata?'hata':'hazir'),yuzde:a.percent,hata:a.error||kurHata});
+  for(const x of $$('.deck-update,.dock-update')){x.classList.toggle('has-update',!!a.version);x.querySelector('.deck-badge').hidden=!a.version;}
+  $('#deck-version').textContent=$('#surum-yeri').title;
 }
-async function updateBadge(first){
-  const b=$('.deck-update');
-  let d;try{d=await api('destek/guncelleme');}catch{return;}
-  updatePill(d.app);
-  const yeni=d.update?.version||d.ready||'';
-  if(b)b.title=yeni?`Güncelleme var: ${d.current} → ${yeni}`:`TabletDeck ${d.current}`+(d.error?` · ${d.error}`:' · güncel');
-  if(first&&d.whatsNew)views.whatsNew(d.whatsNew);
-}
+async function updateBadge(){const d=await api('destek/guncelleme');updatePill(d.app);return d;}
+Guncelleme.kur({ad:'TabletDeck',durur:'Ayarların ve iPad eşleştirmen durur.',dugme:$('#surum-yeri'),once:$('.karsilama'),cevir,kurar:onPc,baslat:async()=>{
+  kurHata='';
+  try{const d=await api('destek/guncelleme');if(d.ready!==d.app.version){updatePill({...d.app,state:'iniyor',percent:0});await api('destek/guncelleme/indir',{});}window.chrome?.webview?.postMessage({type:'guncelle'});await api('destek/guncelleme/kur',{});}
+  catch(e){kurHata=e.message;updatePill({...sonDurum,state:null});}
+}});
+views.destekUpdate=async()=>{await updateBadge().catch(()=>{});Guncelleme.ac();};
+function paketSec(){const f=el('input');f.type='file';f.accept='.tar';f.onchange=safe(async()=>{if(!f.files[0])return;await api('destek/guncelleme/dosya',f.files[0]);await views.destekUpdate();});f.click();}
 $('.deck-update-ico')?.append(icon('download'));
-setTimeout(()=>updateBadge(true),1500);setInterval(()=>updateBadge(false),6*60*60*1000);
-document.addEventListener('click',e=>{if(e.target.closest('.deck-update'))setTimeout(()=>updateBadge(false),4000);});
+setTimeout(()=>updateBadge().catch(()=>{}),1500);setInterval(()=>updateBadge().catch(()=>{}),6*60*60*1000);
 // PC penceresi (DeckHost): başlık çubuğu temayla aynı renkte olsun diye tema her değiştiğinde zemin/yazı rengi pencereye bildirilir.
 // (Yoksa Windows açık temadaysa çubuk beyaz kalır.) Tarayıcıda/iPad'de chrome.webview yoktur, bir şey yapılmaz.
 function hostTheme(){

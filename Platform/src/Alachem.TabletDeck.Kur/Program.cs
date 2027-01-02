@@ -1,7 +1,7 @@
 // TabletDeck-Kur
 //   TabletDeck-Kur-1.0.2.exe                                     pencere: Kur
 //   ... --sessiz [--masaustu-yok]                                sormadan kurar
-//   ... --guncelle [--sonuc <dosya>] [--background]              programın kendi güncellemesi; olmazsa nedeni dosyaya yazar
+//   ... --guncelle [--sonuc <dosya>] [--background]              programın kendi güncellemesi: pencere açmaz; olmazsa nedeni dosyaya yazar, program gösterir
 //   kaldir.exe --kaldir [--sessiz [--veriyi-sil]]                kaldırır; ayarlar durur. --sessiz tek başına veri silmez
 //   ... --yonetici <boru>                                        Program Files adımı; setup ve kaldırıcı kendisi açar (KurOrtak.cs)
 // Çıkış: 0 kuruldu, 1 kurulamadı
@@ -38,16 +38,13 @@ namespace TabletDeckKur
                     var y = Yerler.Bul(); if (a.Contains("--kaldir")) return Kaldir(y, a, sessiz);
                     using (var z = Zip()) if (z == null) throw new KurHatasi("Bu dosya yalnız kaldırmak içindir.");
                     if (!sessiz && !guncelle) return Sor(y);
-                    var k = new Kurucu(y, Surum, Zip, s => { }); Exception hata = null;
-                    if (sessiz) k.Kur(!a.Contains("--masaustu-yok"), guncelle, a.Contains("--background"));
-                    else using (var p = new BeklePenceresi(durum => { try { new Kurucu(y, Surum, Zip, durum).Kur(false, true, a.Contains("--background")); } catch (Exception e) { hata = e; } })) Application.Run(p);
-                    if (hata != null) throw hata is KurHatasi ? hata : new KurHatasi(hata.Message);
+                    new Kurucu(y, Surum, Zip, s => { }).Kur(sessiz && !a.Contains("--masaustu-yok"), guncelle, a.Contains("--background"));
                     return 0;
                 }
-                catch (Exception e) when (e is KurHatasi || e is AdimHatasi)
+                catch (Exception e) when (e is KurHatasi || e is AdimHatasi || guncelle)
                 {
                     if (sonuc != null) try { File.WriteAllText(sonuc, e.Message); } catch (IOException) { }
-                    if (!sessiz) MessageBox.Show(e.Message, "TabletDeck", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    if (!sessiz && !guncelle) MessageBox.Show(e.Message, "TabletDeck", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return 1;
                 }
             }
@@ -66,18 +63,6 @@ namespace TabletDeckKur
             if (sessiz) { new Kurucu(y, Surum, Zip, s => { }).Kaldir(a.Contains("--veriyi-sil")); return 0; }
             var veri = Kutu.Veri("ayarların, iPad eşleştirmen, yerel yedeklerin ve oyun kaydı kasan", "Sunucuya yedeklediysen düzenin hesabından geri alınır; kalanı yalnız bu bilgisayardadır.", y.Veri);
             using (var p = new KaldirPenceresi("TabletDeck", Icon.ExtractAssociatedIcon(Application.ExecutablePath), new[] { veri }, () => new Kurucu(y, Surum, Zip, s => { }).Kaldir(veri.Secili))) { Application.Run(p); return p.Bitti ? 0 : 1; }
-        }
-    }
-
-    /// <summary>Güncellemede görünen küçük pencere; iş bitince kapanır.</summary>
-    sealed class BeklePenceresi : Form
-    {
-        public BeklePenceresi(Action<Action<string>> is_)
-        {
-            Text = "TabletDeck güncelleniyor"; ClientSize = new Size(380, 90); FormBorderStyle = FormBorderStyle.FixedDialog; ControlBox = false; StartPosition = FormStartPosition.CenterScreen; Font = new Font("Segoe UI", 9.5f); Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            var l = new Label { Left = 20, Top = 16, Width = 340, Height = 24, Text = "Hazırlanıyor…" }; var c = new ProgressBar { Left = 20, Top = 48, Width = 340, Height = 16, Style = ProgressBarStyle.Marquee }; Controls.Add(l); Controls.Add(c);
-            var bitti = false; FormClosing += (o, e) => e.Cancel = !bitti;   // Alt+F4 kurulumu yarıda bırakmasın
-            Shown += (o, e) => new Thread(() => { is_(s => BeginInvoke((Action)(() => l.Text = s))); BeginInvoke((Action)(() => { bitti = true; Close(); })); }) { IsBackground = true }.Start();
         }
     }
 }

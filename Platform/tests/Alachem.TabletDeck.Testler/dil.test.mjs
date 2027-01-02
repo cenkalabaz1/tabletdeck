@@ -18,7 +18,7 @@ test('Tam yazı, kalıp, birleşik cümle; Türkçede dokunulmaz',()=>{
 // Kaynaktaki Türkçe harfli her yazının sözlükte karşılığı olur. Yeni yazı ekleyen en.js'e de ekler.
 test('Ekran kaynaklarındaki Türkçe yazıların İngilizcesi var',async()=>{
   const ATLA=new Set(['Türkçe']),eksik=[];   // dil düğmesinin kendi adı
-  for(const f of['app.js','mini.js','widget.js','yasal-sayfa.js','index.html','mini.html','widget.html','yasal.html',...['account','core','dialogs','onboarding','renderers','settings-page','traffic'].map(x=>'ui/'+x+'.js')]){
+  for(const f of['app.js','mini.js','widget.js','yasal-sayfa.js','index.html','mini.html','widget.html','yasal.html',...['account','core','guncelleme','dialogs','onboarding','renderers','settings-page','traffic'].map(x=>'ui/'+x+'.js')]){
     const s=(await oku('kaynaklar/'+f)).replace(/^\s*\/\/.*$|(?<=[;{}] *)\/\/ .*$|\s{2,}\/\/ .*$|\/\*[^]*?\*\/|<!--[^]*?-->|<style[^]*?<\/style>/gm,'');
     const yazi=f.endsWith('.html')?[...s.matchAll(/>([^<>]+)</g),...s.matchAll(/(?:aria-label|title|placeholder|alt)="([^"]*)"/g)]:[...s.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"/g)].map(m=>[0,m[1]??m[2]]);
     for(const m of yazi){const t=m[1].replace(/\\n/g,'\n').replace(/\\(.)/g,'$1').replace(/&amp;/g,'&').replace(/\s+/g,' ').replace(/^ ?· /,'').trim();

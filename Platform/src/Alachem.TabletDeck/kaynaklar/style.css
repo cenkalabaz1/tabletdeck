@@ -316,14 +316,6 @@ body.dash-mode.editing .quick-nav{display:flex!important}
   body.side-mini .deck-update{width:46px;min-height:46px;padding:0;justify-content:center}
   body.side-mini .deck-update .deck-badge{left:auto;right:-2px;top:-2px}
 }
-/* Güncelleme önizlemesi: kurulu → yeni sürüm ve notlar */
-.update-versions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
-.update-versions i{font-style:normal;color:var(--muted)}
-.update-ver{padding:5px 11px;border-radius:999px;background:var(--raised);font-size:13px;font-weight:600}
-.update-ver.new{background:var(--accent);color:var(--accent-ink)}
-.update-notes{display:grid;gap:6px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--raised);max-height:46vh;overflow:auto}
-.update-notes b{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.update-notes p{white-space:pre-wrap;line-height:1.6;font-size:13px;margin:0}
 /* Siyah (tam karanlık) tema: OLED/iPad için saf siyah zemin; vurgu renkleri koyu temadakiyle aynı (html[data-accent=…]). */
 html[data-theme=black]{color-scheme:dark;--bg:#000;--surface:#0b0c0d;--raised:#17191b;--text:#f4f5f6;--muted:#8d959a;--line:#ffffff17}
 html[data-theme=black] .deck-side{background:#050506}

@@ -26,29 +26,6 @@ async kapatSor(){
 },
 async monitorSettings(){const{body,dialog:d}=dialog('Sistem izleyiciyi özelleştir','Hem panodaki kart hem masaüstü widget’ı bu ölçüleri gösterir. En fazla 8 ölçü; ilk dört yüzde ölçüsü halka olarak çizilir.');const m=await api('monitor'),s=m.settings||{},secili=new Set(s.metrics||[]);const list=el('div','','module-grid');for(const[k,ad]of Object.entries(MONITOR_METRICS)){const label=el('label','','module-choice'),text=el('div'),c=input('','checkbox');c.checked=secili.has(k);c.onchange=()=>{c.checked?secili.add(k):secili.delete(k);};text.append(el('strong',ad));label.append(text,c);list.append(label);}const desk=input('','checkbox');desk.checked=!!s.desktop;body.append(list,field('Masaüstünde göster (sağ üst köşe, hep üstte; sürükleyerek taşınır)',desk),button('Kaydet','','check','primary'));body.lastChild.onclick=safe(async()=>{const metrics=Object.keys(MONITOR_METRICS).filter(k=>secili.has(k));if(!metrics.length||metrics.length>8)throw Error('1 ile 8 arası ölçü seç.');state.live.monitor=await api('monitor',{metrics,desktop:desk.checked});d.close();notify('Sistem izleyici güncellendi.');});},
 onboarding:showOnboarding,
-async destekUpdate(){
-  // Kurulu → yeni sürüm ve notları; kullanıcı basmadan indirilmez ve kurulmaz.
-  const{body}=dialog('Güncelleme','TabletDeck · Alachem');
-  const status=el('p','Denetleniyor…','hint'),actions=toolbar();body.append(status,actions);
-  const d=await api('destek/guncelleme');
-  const head=el('div','','update-versions');head.append(el('span',`Kurulu ${d.current}`,'update-ver'));body.prepend(head);
-  const kur=async()=>{await api('destek/guncelleme/kur',{});actions.replaceChildren();status.textContent='Güncelleme kuruluyor. TabletDeck kapanıp yeni sürümle açılacak; açılmazsa eski sürüm geri gelir.';};
-  const goster=v=>{head.replaceChildren(head.firstChild,el('i','→'),el('span',`Yeni ${v.version}`,'update-ver new'));body.querySelector('.update-notes')?.remove();const n=el('div','','update-notes');n.append(el('b','Sürüm notları'),ham(el('p',v.notes||cevir('Bu sürüm için not yazılmamış.'))));body.insertBefore(n,actions);};
-  const dosyaSec=()=>{const f=el('input');f.type='file';f.accept='.tar';f.hidden=true;f.onchange=safe(async()=>{const s=f.files[0];if(!s)return;f.value='';status.textContent='Paket denetleniyor…';try{const v=await api('destek/guncelleme/dosya',s);goster(v);status.textContent=`${v.version} imzası doğrulandı, kurulmaya hazır.`;actions.replaceChildren(click('Kur',kur,'','primary'));}catch(e){status.textContent=e.message;}});return[click('Paket dosyası seç',async()=>f.click()),f];};
-  if(d.update){
-   goster(d.update);status.textContent=onPc?d.app.state==='hata'&&d.error||'Yeni sürüm var.':'Yeni sürüm var. Kurmak için bilgisayardaki TabletDeck penceresini aç.';if(!onPc)return;
-   actions.append(click('İndir ve kur',async()=>{status.textContent='İndiriliyor ve doğrulanıyor…';try{if(d.ready!==d.update.version)await api('destek/guncelleme/indir',{});await kur();}catch(e){status.textContent=e.message;}},'','primary'));return;
-  }
-  if(d.ready&&onPc){head.append(el('i','→'),el('span',`Yeni ${d.ready}`,'update-ver new'));status.textContent=`Sürüm ${d.ready} kurulmaya hazır.`;actions.append(click('Kur',kur,'','primary'));return;}
-  status.textContent=d.error||'En güncel sürümü kullanıyorsun.';
-  if(onPc)actions.append(...dosyaSec());
- },
- /** Yeni sürüm ilk açılışta bir kez: eski → yeni ve sürüm notları. */
- whatsNew(w){
-  const{body}=dialog('Yenilikler',`TabletDeck ${w.from} → ${w.to}`);
-  const n=el('div','','update-notes');n.append(el('b',`Sürüm ${w.to}`),ham(el('p',w.notes||cevir('Bu sürüm için not yazılmamış.'))));body.append(n);
-  api('destek/guncelleme/gecis-goruldu',{}).catch(()=>{});
- },
 async destekReport(){
  const{body}=dialog('Geliştiriciye haber ver','Tarayıcıda GitHub bildirim taslağı açılır; sayfa herkese açıktır. Göndermeden önce oku, kişisel bilgi yazma.');
  let categories=['Hata / yanlış çalışıyor','Arayüz','Çökme / donma','Performans','Öneri','Görüş','Diğer'];

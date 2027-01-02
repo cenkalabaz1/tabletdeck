@@ -36,7 +36,9 @@ public static partial class Guncelleme
     internal static void Sifirla() { son = hazir = null; durum = sonHata = null; yuzde = 0; denetlendi = false; }
 
     /// <summary>Üst çubuktaki güncelleme yeri (/api/status ile her cihaza gider). İstek çıkarmaz, son bilineni verir.</summary>
-    public static JsonObject Durum() => new() { ["current"] = Uclar.Surum, ["version"] = son?.Surum ?? hazir?.Surum, ["state"] = durum, ["percent"] = yuzde, ["checked"] = denetlendi };
+    public static JsonObject Durum() => new() { ["current"] = Uclar.Surum, ["version"] = Sunulan?.Surum, ["date"] = Sunulan?.Tarih, ["notes"] = new JsonArray([.. (Sunulan?.Notlar ?? []).Select(x => (JsonNode)x)]), ["state"] = durum, ["percent"] = yuzde, ["error"] = sonHata, ["checked"] = denetlendi };
+    /// <summary>Elle seçilmiş paket yayındakinden eski değilse o, yoksa yayındaki.</summary>
+    static Bilgi? Sunulan => hazir is { } h && (son is null || !Yeni(son.Surum, h.Surum)) ? h : son;
 
     static async Task<HttpResponseMessage> AlAsync(string yol, CancellationToken iptal)
     {
@@ -86,7 +88,7 @@ public static partial class Guncelleme
         }
         catch (DeckHatasi e) { son = null; hata ??= e.Message; }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException) { hata ??= "GitHub'a ulaşılamadı; güncelleme denetlenemedi."; }   // bilinen yeni sürüm silinmez
-        return new JsonObject { ["current"] = Uclar.Surum, ["update"] = son is { } v ? Ozetle(v) : null, ["error"] = hata, ["ready"] = hazir?.Surum, ["whatsNew"] = GecisOku(), ["app"] = Durum() };
+        return new JsonObject { ["current"] = Uclar.Surum, ["update"] = son is { } v ? Ozetle(v) : null, ["error"] = hata, ["ready"] = hazir?.Surum, ["app"] = Durum() };
     }
     static JsonObject Ozetle(Bilgi b) => new() { ["version"] = b.Surum, ["notes"] = string.Join('\n', b.Notlar), ["date"] = b.Tarih, ["size"] = b.Boy };
 
@@ -158,7 +160,6 @@ public static partial class Guncelleme
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { hazir = null; throw new DeckHatasi("İnen paket açılamadı; virüs programı kaldırmış olabilir. Yeniden indir."); }
         using var f = ac;
         if (f.Length != b.Boy || Convert.ToHexStringLower(SHA256.HashData(f)) != b.Sha256) { hazir = null; throw new DeckHatasi("İnen paket değişmiş; kurulmadı."); }
-        File.WriteAllText(GecisDosyasi, new JsonObject { ["from"] = Uclar.Surum, ["to"] = b.Surum, ["notes"] = string.Join('\n', b.Notlar) }.ToJsonString(), new UTF8Encoding(false));
         var p = new ProcessStartInfo(yol) { UseShellExecute = false, WorkingDirectory = Path.GetTempPath() };
         foreach (var a in new[] { "--guncelle", "--sonuc", SonucYolu }) p.ArgumentList.Add(a);
         durum = "kuruluyor"; Process? s;
@@ -167,12 +168,6 @@ public static partial class Guncelleme
         if (s is not null) _ = Task.Run(async () => { using (s) await s.WaitForExitAsync(); await Task.Delay(2000); durum = "hata"; SonucAl(); });
         return new JsonObject { ["ok"] = true, ["version"] = b.Surum };
     }
-
-    // ---- Yenilikler: kurulumdan önce yazılır, yeni sürümün ilk açılışında bir kez gösterilir
-    static string GecisDosyasi => Path.Combine(Klasor, "gecis.json");
-    static JsonObject? GecisOku() => Veri.Oku(Path.Combine("updates", "gecis.json")) is JsonObject o && J.S(o["to"]) == Uclar.Surum ? o : null;
-    /// <summary>POST /api/destek/guncelleme/gecis-goruldu.</summary>
-    public static JsonObject GecisGoruldu() { if (GecisOku() is not null) File.Delete(GecisDosyasi); return new JsonObject { ["ok"] = true }; }
 }
 
 /// <summary>Setup'ın açık programdan kapanmasını istemesi (--kapat). Ad veri klasörüne bağlıdır: deneme kopyası kurulu programı kapatamaz.</summary>
