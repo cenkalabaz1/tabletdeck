@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TabletDeck">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png?v=2">
 <meta name="theme-color" content="#101214">
 <title>TabletDeck — Alachem</title>
 <link rel="icon" href="/icon.svg">
@@ -55,6 +55,24 @@
     <!-- Bağlantı kopunca görünür (app.js refresh); yan menüdeki #connection gizli olduğu için tek belirgin uyarı budur. -->
     <div id="kopuk" class="kopuk" role="status" hidden><span></span><button type="button" class="secondary small" id="kopuk-dene">Yeniden dene</button></div>
 
+    <!-- Üst çubuk Pano'da ve Ayarlar'da aynı yerde durur; sol üstteki başlık dört uygulamada aynıdır. -->
+    <div class="pano-arac" aria-label="Pano üst satırı">
+      <div class="pano-sol">
+        <span class="pano-logo"><img src="/icon.svg" alt=""></span>
+        <span class="pano-ad" translate="no"><b>TabletDeck<i id="pano-surum"></i></b><small>ALACHEM</small></span>
+        <button type="button" class="pano-hava" id="pano-hava" title="Hava durumu"><span class="pano-hava-ikon">⛅</span><span class="pano-hava-yazi"><b>Hava</b><small>Şehir seç</small></span></button>
+        <button type="button" class="pano-oyun" id="pano-oyun" aria-pressed="false" title="Oyun modu kapalı · açmak için bas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 5 5v1.5a3.5 3.5 0 0 1-6.3 2.1L14.5 14h-5l-1.2 1.6A3.5 3.5 0 0 1 2 13.5V12a5 5 0 0 1 5-5z"/><path class="tus" d="M6.5 11h3M8 9.5v3"/><circle class="tus" cx="15.5" cy="10.5" r=".9"/><circle class="tus" cx="17.5" cy="12.5" r=".9"/></svg><i class="simsek">⚡</i></button>
+        <button type="button" class="pano-odak" id="pano-odak" title="Odak ve mola sayacı"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span class="pano-odak-yazi"></span></button>
+      </div>
+      <div class="pano-saat"><time id="clock">—:—</time><span id="date"></span></div>
+      <button type="button" class="isik" id="pano-sunucu" data-d="sari" title="Bağlanıyor" aria-haspopup="dialog"><i></i><span role="status">Bağlanıyor</span></button>
+      <button type="button" id="surum-yeri" class="surum-yeri" title="Güncelleme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.6M20 5v6h-6"/></svg><b>Sürüm</b><span></span></button>
+      <div class="pano-arac-ek">
+        <button type="button" class="secondary small" data-action="widgets" data-icon="plus">Widget ekle</button>
+        <button type="button" class="secondary small" data-action="profiles" data-icon="sun">Görünümler</button>
+      </div>
+      <button type="button" class="secondary small pano-duzenle" data-action="edit" data-icon="edit"><span class="deck-nav-text">Düzenle</span></button>
+    </div>
     <div id="dashboard-view">
       <section class="welcome">
         <div>
@@ -63,23 +81,6 @@
           <p class="subtitle" id="summary">Bilgisayarın, müziğin ve sana ait küçük araçlar.</p>
         </div>
       </section>
-      <div class="pano-arac" aria-label="Pano üst satırı">
-        <div class="pano-sol">
-          <span class="pano-logo"><img src="/icon.svg" alt=""></span>
-          <span class="pano-ad"><b>TabletDeck</b></span>
-          <button type="button" class="pano-hava" id="pano-hava" title="Hava durumu"><span class="pano-hava-ikon">⛅</span><span class="pano-hava-yazi"><b>Hava</b><small>Şehir seç</small></span></button>
-          <button type="button" class="pano-oyun" id="pano-oyun" aria-pressed="false" title="Oyun modu kapalı · açmak için bas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 5 5v1.5a3.5 3.5 0 0 1-6.3 2.1L14.5 14h-5l-1.2 1.6A3.5 3.5 0 0 1 2 13.5V12a5 5 0 0 1 5-5z"/><path class="tus" d="M6.5 11h3M8 9.5v3"/><circle class="tus" cx="15.5" cy="10.5" r=".9"/><circle class="tus" cx="17.5" cy="12.5" r=".9"/></svg><i class="simsek">⚡</i></button>
-          <button type="button" class="pano-odak" id="pano-odak" title="Odak ve mola sayacı"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span class="pano-odak-yazi"></span></button>
-        </div>
-        <div class="pano-saat"><time id="clock">—:—</time><span id="date"></span></div>
-        <button type="button" class="isik" id="pano-sunucu" data-d="sari" title="Bağlanıyor" aria-haspopup="dialog"><i></i><span role="status">Bağlanıyor</span></button>
-        <button type="button" id="surum-yeri" class="surum-yeri" title="Güncelleme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.6M20 5v6h-6"/></svg><b>Sürüm</b><span></span></button>
-        <div class="pano-arac-ek">
-          <button type="button" class="secondary small" data-action="widgets" data-icon="plus">Widget ekle</button>
-          <button type="button" class="secondary small" data-action="profiles" data-icon="sun">Görünümler</button>
-        </div>
-        <button type="button" class="secondary small pano-duzenle" data-action="edit" data-icon="edit"><span class="deck-nav-text">Düzenle</span></button>
-      </div>
       <section class="karsilama" aria-label="Karşılama"><h2 id="karsilama-baslik">Merhaba</h2><div class="karsilama-cipler" id="karsilama-cipler"></div><nav class="pano-sayfa" id="pano-sayfa" aria-label="Pano sayfaları"></nav></section>
       <nav class="quick-nav" aria-label="Bölümlere git">
         <span id="edit-hint" hidden>Tutamacı basılı tutup sürükle. Kart menüsünden boyutu ve adı değiştir.</span>
@@ -105,11 +106,11 @@
 <div class="deck-scrim" data-side="close" hidden></div>
 <!-- Alt menü: bütün arayüzün tek menüsü (normal pencerede de, tam ekranda da). Araçlar = bütün pencereler; güncelleme rozeti Ayarlar'da. -->
 <nav class="deck-dock" aria-label="TabletDeck menüsü">
-  <button type="button" data-view="dashboard" data-icon="grid" class="on"><span>Pano</span></button>
-  <button type="button" data-dock="tools" data-icon="apps"><span>Araçlar</span></button>
-  <button type="button" data-action="search" data-icon="search"><span>Ara</span></button>
-  <button type="button" data-view="settings" data-icon="settings" class="dock-update"><span>Ayarlar</span><i class="deck-badge" hidden>1</i></button>
-  <button type="button" data-action="account" data-icon="user" class="dock-account"><span>Profil</span></button>
+  <button type="button" data-view="dashboard" data-gorsel="menu-ana" class="on"><span>Pano</span></button>
+  <button type="button" data-dock="tools" data-gorsel="menu-kisayol"><span>Araçlar</span></button>
+  <button type="button" data-action="search" data-gorsel="menu-ara"><span>Ara</span></button>
+  <button type="button" data-view="settings" data-gorsel="menu-ayarlar" class="dock-update"><span>Ayarlar</span><i class="deck-badge" hidden>1</i></button>
+  <button type="button" data-action="account" data-gorsel="menu-hesap" class="dock-account"><span>Profil</span></button>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="modal-root"></div>

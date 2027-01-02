@@ -1,21 +1,21 @@
 // Ayarlar sayfası: diğer ALACHEM uygulamalarındaki gibi soldaki menüden açılan, bölümleri solda listelenen tam sayfa.
 // Eski "Kişiselleştir" penceresinin bütün ayarları burada; kaydetme aynı API'leri kullanır (widget('view'), config).
-import{state,el,button,field,input,select,icon,api,widget,config,notify,safe,dialog,THEMES,$,$$}from'./core.js';
+import{state,el,button,field,input,select,icon,gorsel,api,widget,config,notify,safe,dialog,THEMES,$,$$}from'./core.js';
 import{views}from'./dialogs.js';
 import{renderers}from'./renderers.js';
 import{isRunning,ham,dilDugme,DIL,cevir,onPc}from'./core.js';
 import'./guncelleme.js';
 
 const SECTIONS=[
-  ['gorunum','Görünüm','sun','Tema, renk ve pano düzeni'],
-  ['hesap','Hesap','user','Giriş ve kişiselleştirme eşitlemesi'],
-  ['baslangic','Başlangıç ve kurulum','bolt','Windows açılışı, pencere, kurulum'],
-  ['oyun','Oyun modu ve tuşlar','game','Oyun açılınca yapılanlar, kısayollar'],
-  ['baglanti','Tablet ve telefon','tablet','Aynı ağdan ya da uzaktan bağlan'],
-  ['gerekli','Gerekli uygulamalar','apps','Özelliklerin kullandığı programlar'],
-  ['yedek','Sunucu hesabı ve yedek','history','Yedek alma ve geri yükleme'],
-  ['destek','Güncelleme ve destek','download','Sürüm, geliştiriciye haber ver'],
-  ['yasal','Gizlilik ve yasal','info','KVKK, çerezler, kullanım koşulları'],
+  ['gorunum','Görünüm','tema','Tema, renk ve pano düzeni'],
+  ['hesap','Hesap','hesap','Giriş ve kişiselleştirme eşitlemesi'],
+  ['baslangic','Başlangıç ve kurulum','tepsi','Windows açılışı, pencere, kurulum'],
+  ['oyun','Oyun modu ve tuşlar','oyun','Oyun açılınca yapılanlar, kısayollar'],
+  ['baglanti','Tablet ve telefon','tv','Aynı ağdan ya da uzaktan bağlan'],
+  ['gerekli','Gerekli uygulamalar','kutuphane','Özelliklerin kullandığı programlar'],
+  ['yedek','Sunucu hesabı','sunucu','Ayarların hesabında dursun'],
+  ['destek','Güncelleme ve destek','guncel','Sürüm, geliştiriciye haber ver'],
+  ['yasal','Gizlilik ve yasal','yasal','KVKK, çerezler, kullanım koşulları'],
 ];
 let current='gorunum';
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -187,17 +187,21 @@ function uzaktan(){
 
 function destek(){
   const b=(label,action,symbol)=>{const n=button(label,action,symbol,'secondary');return n;};   // genel tıklama işleyicisi (app.js) çalıştırır
-  const paket=button('Paket dosyası seç','','folder','secondary');paket.onclick=paketSec;
-  return[panel('Güncelleme ve destek','',row(b('Güncellemeleri denetle','destek-update','download'),...(onPc?[paket]:[]),b('Geliştiriciye haber ver','destek-report','info'),b('TabletDeck hakkında','about','apps')))];
+  return[panel('Güncelleme ve destek','',row(b('Güncellemeleri denetle','destek-update','download'),b('Geliştiriciye haber ver','destek-report','info'),b('TabletDeck hakkında','about','apps')))];
 }
 
-// Sunucuya yedekle: isteğe bağlı, kapalı başlar. Yalnız bu bilgisayardan yönetilir (iPad'de yalnız açıklama çıkar).
+// Sunucu hesabı: isteğe bağlı, kapalı başlar. Yalnız bu bilgisayardan yönetilir (iPad'de yalnız açıklama çıkar).
 function yedek(){
-  const tarih=s=>s?new Date(s*1000).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'}):'Henüz yok',boy=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1)+' MB';
-  const ANLAT='Düzen, düğme, profil ve ayarların kendi TabletDeck sunucunda da dursun. Parolan, oturumun ve iPad eşleştirme anahtarın yedeğe girmez. Sunucu kapalıyken TabletDeck aynen çalışır. Tablet ve telefonun bağlanması sunucudan geçmez.';
+  const tarih=s=>s?new Date(s*1000).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'}):'Henüz yok';
+  const ANLAT='Düzen, düğme, profil ve ayarların sunucudaki hesabında da dursun. Parolan, oturumun ve iPad eşleştirme anahtarın gönderilmez. Sunucu kapalıyken TabletDeck aynen çalışır. Tablet ve telefonun bağlanması sunucudan geçmez.';
   const n=el('div','','yedek');n.append(el('p','Yükleniyor…','hint'));
-  const geri=async g=>{if(!confirm('Bugünkü düzen ve ayarların yedektekiyle değişecek. Önce bugünkü hâli bu bilgisayara yedeklenir, sonra TabletDeck yeniden açılır. Sürsün mü?'))return;await api('yedek/geri',{...g,confirm:true});n.replaceChildren(panel('Sunucu hesabı ve yedek','',el('p','Yedek geri yükleniyor. TabletDeck yeniden açılıyor…')));};
-  const yereller=d=>{if(!d.yerel.length)return[];const l=el('div','','yedek-liste');for(const ad of d.yerel){const m=ad.match(/^yerel-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/),s=el('div','','yedek-satir'),t=el('span');t.append(el('b',`${m[3]}.${m[2]}.${m[1]} ${m[4]}:${m[5]}`),el('small','Geri yüklemeden önceki hâl'));s.append(t,row(click('Geri yükle',()=>geri({yerel:ad}))));l.append(s);}return[panel('Bu bilgisayardaki yedekler','Geri yüklemeden önce kendiliğinden alınır; son 10 tanesi durur.',l)];};
+  const geri=async(g,soru='Bugünkü düzen ve ayarların hesabındakiyle değişecek, sonra TabletDeck yeniden açılır. Sürsün mü?')=>{if(!confirm(soru))return;await api('yedek/geri',{...g,confirm:true});n.replaceChildren(panel('Sunucu hesabı','',el('p','Ayarların geliyor. TabletDeck yeniden açılıyor…')));};
+  // Yeni bağlanan bilgisayar: hesapta ayar varsa önce o sorulur, yoksa boş bilgisayarın kaydı en yenisi olur ve eskisini gizlerdi
+  const ilkBag=async d=>{
+    if(d.otomatik)return ciz(d);
+    const[y]=(await api('yedek/liste')).yedekler;d=await api('yedek/otomatik',{enabled:true});ciz(d);
+    if(y)try{await geri({id:y.id},`Hesabında ${tarih(Date.parse(y.zaman)/1000)} tarihli ayarların var (${y.bilgisayar}). Bu bilgisayara getirilsin mi? TabletDeck yeniden açılır.`);}catch(e){ciz(await api('yedek/otomatik',{enabled:false}));throw e;}
+  };
   // Şifremi unuttum: istek yöneticiye gider, onun verdiği kodla yeni şifre konur. Adres giriş ekranında yazılandır.
   const sifre=(d,kod)=>{
     const kim=input(d.kullanici||'','text',''),mesaj=el('p'),f=el('form','','sifre-form');kim.autocomplete='username';kim.spellcheck=false;kim.maxLength=100;kim.required=true;mesaj.setAttribute('role','status');
@@ -219,10 +223,10 @@ function yedek(){
   const bagla=(d,ileti='')=>{
     const kod=input('','text','6 hane ya da yedek kod'),kodAlani=field('Doğrulama kodu',kod);kod.autocomplete='one-time-code';kod.maxLength=20;kod.spellcheck=false;kodAlani.hidden=true;
     const adres=input(d.adres||'','text','https://ad.ağ.ts.net:49754'),kim=input(d.kullanici||'','text',''),parola=input('','password','');adres.spellcheck=false;kim.autocomplete='username';parola.autocomplete='current-password';
-    n.replaceChildren(panel('Sunucu hesabı ve yedek',ANLAT,field('Sunucu adresi',adres),field('Kullanıcı adı',kim),field('Parola',parola),kodAlani,...(ileti?[el('p',ileti,'yedek-tamam')]:[]),el('p',d.sonHata||'Hesap sunucuda açılır. Parola saklanmaz; oturum bu Windows hesabına bağlı şifreli tutulur.','hint'),
+    n.replaceChildren(panel('Sunucu hesabı',ANLAT,field('Sunucu adresi',adres),field('Kullanıcı adı',kim),field('Parola',parola),kodAlani,...(ileti?[el('p',ileti,'yedek-tamam')]:[]),el('p',d.sonHata||'Hesap sunucuda açılır. Parola saklanmaz; oturum bu Windows hesabına bağlı şifreli tutulur.','hint'),
       row(click('Bağlan',async()=>{const r=await api('yedek/baglan',{adres:adres.value.trim(),username:kim.value.trim(),password:parola.value,code:kod.value});
-          if(r.kod){kodAlani.hidden=false;kod.focus();return notify(r.ileti);}parola.value='';ciz(r);},'','primary'),
-        click('Şifremi unuttum',()=>{if(!adres.value.trim()){adres.focus();throw Error('Önce sunucu adresini yaz.');}sifre({...d,adres:adres.value.trim(),kullanici:kim.value.trim()},false);},'','sifre-unuttum'))),...yereller(d));
+          if(r.kod){kodAlani.hidden=false;kod.focus();return notify(r.ileti);}parola.value='';await ilkBag(r);},'','primary'),
+        click('Şifremi unuttum',()=>{if(!adres.value.trim()){adres.focus();throw Error('Önce sunucu adresini yaz.');}sifre({...d,adres:adres.value.trim(),kullanici:kim.value.trim()},false);},'','sifre-unuttum'))));
   };
   // Sunucu hesabı: açık oturumlar, parola, verilerimi indir, hesabı sil
   const hesabim=ciz=>{
@@ -258,16 +262,10 @@ function yedek(){
   const ciz=d=>{
     if(!d.bagli)return bagla(d);
     const oto=input('','checkbox');oto.checked=d.otomatik;oto.onchange=safe(async()=>{ciz(await api('yedek/otomatik',{enabled:oto.checked}));});
-    const son=el('p',`Son yedek: ${tarih(d.sonYedek)}`),liste=el('div','','yedek-liste'),sunucu=el('p','','hint');liste.append(el('p','Yükleniyor…','hint'));
-    n.replaceChildren(panel('Sunucu hesabı ve yedek',ANLAT,ham(el('p',`${d.kullanici} · ${d.adres}`,'yedek-adres')),son,...(d.sonHata?[el('p',d.sonHata,'yedek-hata')]:[]),checkRow(oto,'Günde bir kendiliğinden yedekle','TabletDeck açıkken çalışır.'),
-      row(click('Şimdi yedekle',async()=>{const r=await api('yedek/simdi',{});notify(r.ayni?'Son yedekten beri değişiklik yok.':'Yedek alındı.');ciz(await api('yedek'));},'','primary'),click('Bağlantıyı kes',async()=>ciz(await api('yedek/cik',{})))),sunucu),
-      panel('Sunucudaki yedekler','Son 30 yedek durur.',liste),hesabim(ciz),...yereller(d));
-    api('yedek/liste').then(r=>liste.replaceChildren(...(r.yedekler.length?r.yedekler.map(y=>{const s=el('div','','yedek-satir'),t=el('span');t.append(el('b',tarih(Date.parse(y.zaman)/1000)),el('small',`${y.bilgisayar} · sürüm ${y.surum} · ${boy(y.boy)}`));
-      s.append(t,row(click('Geri yükle',()=>geri({id:y.id})),click('Sil',async()=>{if(!confirm('Bu yedek sunucudan silinsin mi? Geri alınamaz.'))return;await api('yedek/sil',{id:y.id});ciz(await api('yedek'));})));return s;}):[el('p','Henüz yedek yok.','hint')]))).catch(e=>liste.replaceChildren(el('p',e.message,'hint')));
-    // Yalnız sunucunun yöneticisine: sunucunun kendi yeni sürümü
-    api('yedek/depo').then(r=>{sunucu.textContent=r.yeni?`Sunucunun yeni sürümü var: ${r.yeni} (kurulu ${r.surum}). Kurulumu sunucunun başında yapılır.`:r.acik?(r.hata||''):'Sunucuda GitHub’dan alma kapalı; yeni sürümü elle seçilen paketten kurabilirsin.';}).catch(()=>{});
+    n.replaceChildren(panel('Sunucu hesabı',ANLAT,ham(el('p',`${d.kullanici} · ${d.adres}`,'yedek-adres')),el('p',`Son kayıt: ${tarih(d.sonYedek)}`),...(d.sonHata?[el('p',d.sonHata,'yedek-hata')]:[]),checkRow(oto,'Ayarlarımı hesabımda tut','TabletDeck açıkken, değişiklik oldukça saatte bir kaydedilir.'),
+      row(click('Ayarlarımı bu bilgisayara getir',async()=>{const[y]=(await api('yedek/liste')).yedekler;if(!y)return notify('Hesabında kayıtlı ayar yok.');await geri({id:y.id});}),click('Bağlantıyı kes',async()=>ciz(await api('yedek/cik',{}))))),hesabim(ciz));
   };
-  api('yedek').then(ciz).catch(e=>n.replaceChildren(panel('Sunucu hesabı ve yedek',ANLAT,el('p',e.message,'hint'))));
+  api('yedek').then(ciz).catch(e=>n.replaceChildren(panel('Sunucu hesabı',ANLAT,el('p',e.message,'hint'))));
   return[n];
 }
 
@@ -293,7 +291,7 @@ function draw(section){
   const page=$('#settings-view');page.replaceChildren();
   const layout=el('div','','settings-layout');
   const nav=el('nav','','settings-nav');nav.setAttribute('aria-label','Ayar bölümleri');
-  for(const[id,title,sym,desc]of SECTIONS){const b=el('button','',id===current?'on':'');b.type='button';b.dataset.section=id;b.append(icon(sym));const t=el('span');t.append(el('b',title),el('small',desc));b.append(t);if(id===current)b.setAttribute('aria-current','true');b.onclick=()=>openSettings(id);nav.append(b);}
+  for(const[id,title,sym,desc]of SECTIONS){const b=el('button','',id===current?'on':'');b.type='button';b.dataset.section=id;b.append(gorsel('menu-'+sym));const t=el('span');t.append(el('b',title),el('small',desc));b.append(t);if(id===current)b.setAttribute('aria-current','true');b.onclick=()=>openSettings(id);nav.append(b);}
   const body=el('div','','settings-body'),cols=el('div','','settings-cols');cols.append(...BUILD[current]());body.append(cols);
   layout.append(nav,body);page.append(layout);
 }
@@ -320,7 +318,7 @@ for(const b of $$('.deck-nav button')){for(const n of[...b.childNodes])if(n.node
 {const k=localStorage.getItem('deck-side');sideMini(k?k==='mini':matchMedia('(pointer:coarse)').matches,false);}
 // Arayüz her zaman tek düzendedir: sol menü ve üst çubuk yok, kartlar ve alttaki menü (Pano · Araçlar · Ara · Ayarlar · Profil) var.
 const dock=$('.deck-dock');
-for(const n of $$('.deck-dock [data-icon]'))n.prepend(icon(n.dataset.icon));
+for(const n of $$('.deck-dock [data-gorsel]'))n.prepend(gorsel(n.dataset.gorsel));
 document.body.classList.add('dash-mode');if(dock)dock.hidden=false;
 // Telefonda Araçlar, Ara ve Profil sayfa gibi açılır: alt menüde açık olan yanar; Pano ve Ayarlar açık sayfayı kapatır.
 const dockYak=b=>{for(const x of dock.children){x.classList.toggle('on',x===b);if(x===b)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');}};
@@ -355,7 +353,7 @@ export function updatePill(a){
   if(!a)return;const key=JSON.stringify([a,kurHata]);if(key===pillKey)return;pillKey=key;sonDurum=a;
   Guncelleme.goster({var:!!a.version,kurulu:a.current,denetlendi:a.checked,surum:a.version,tarih:a.date,notlar:a.notes,durum:a.state||(kurHata?'hata':'hazir'),yuzde:a.percent,hata:a.error||kurHata});
   for(const x of $$('.deck-update,.dock-update')){x.classList.toggle('has-update',!!a.version);x.querySelector('.deck-badge').hidden=!a.version;}
-  $('#deck-version').textContent=$('#surum-yeri').title;
+  $('#deck-version').textContent=$('#surum-yeri').title;$('#pano-surum').textContent=a.current||'';
 }
 async function updateBadge(){const d=await api('destek/guncelleme');updatePill(d.app);return d;}
 Guncelleme.kur({ad:'TabletDeck',durur:'Ayarların ve iPad eşleştirmen durur.',dugme:$('#surum-yeri'),once:$('.karsilama'),cevir,kurar:onPc,baslat:async()=>{
@@ -364,7 +362,6 @@ Guncelleme.kur({ad:'TabletDeck',durur:'Ayarların ve iPad eşleştirmen durur.',
   catch(e){kurHata=e.message;updatePill({...sonDurum,state:null});}
 }});
 views.destekUpdate=async()=>{await updateBadge().catch(()=>{});Guncelleme.ac();};
-function paketSec(){const f=el('input');f.type='file';f.accept='.tar';f.onchange=safe(async()=>{if(!f.files[0])return;await api('destek/guncelleme/dosya',f.files[0]);await views.destekUpdate();});f.click();}
 $('.deck-update-ico')?.append(icon('download'));
 setTimeout(()=>updateBadge().catch(()=>{}),1500);setInterval(()=>updateBadge().catch(()=>{}),6*60*60*1000);
 // PC penceresi (DeckHost): başlık çubuğu temayla aynı renkte olsun diye tema her değiştiğinde zemin/yazı rengi pencereye bildirilir.

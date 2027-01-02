@@ -114,8 +114,8 @@ function passwordInput(auto){const n=input('','password');n.autocomplete=auto;n.
 export async function accountDialog(){
   const{body,dialog:d}=dialog('Hesap',state.accountsOff?'İsteğe bağlı.':'İsteğe bağlı. Giriş yaparsan kişiselleştirmen hesabına kaydedilir; PC panelinde ve iPad’de aynı hesapla geri gelir.');
   if(state.accountsOff){
-    body.append(el('p','TabletDeck hesapsız tam çalışır. Ayarların bu bilgisayarda durur, iPad aynı paneli gösterir.'),el('p','Ayarlarını kendi sunucundaki hesabına yedeklemek istersen bilgisayardaki TabletDeck’te Ayarlar › Sunucuya yedekle bölümünü kullan.','hint'));
-    const go=button('Sunucuya yedekle','','','primary');go.onclick=()=>{d.close();openSettings('yedek');};body.append(go,versionLine());return;
+    body.append(el('p','TabletDeck hesapsız tam çalışır. Ayarların bu bilgisayarda durur, iPad aynı paneli gösterir.'),el('p','Ayarların sunucudaki hesabında da dursun istersen bilgisayardaki TabletDeck’te Ayarlar › Sunucu hesabı bölümünü kullan.','hint'));
+    const go=button('Sunucu hesabı','','','primary');go.onclick=()=>{d.close();openSettings('yedek');};body.append(go,versionLine());return;
   }
   const me=state.account?.me;
   if(me){

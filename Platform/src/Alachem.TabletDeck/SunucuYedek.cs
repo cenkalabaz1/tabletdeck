@@ -72,11 +72,11 @@ public static partial class SunucuYedek
     }
     static string Ozet(string metin) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(metin)));
 
-    /// <summary>Günde bir: açıksa, giriş yapılmışsa ve son yedek 24 saatten eskiyse. Olmazsa bir saat sonra yeniden dener.</summary>
+    /// <summary>Saatte bir: açıksa ve giriş yapılmışsa. Değişiklik yoksa sunucu yeni kayıt açmaz. Olmazsa bir saat sonra yeniden dener.</summary>
     internal static async Task<bool> AdimAsync()
     {
         var a = SunucuBaglantisi.Ayar(); var simdi = J.Simdi();
-        if (!J.Dogru(a["otomatik"]) || !SunucuBaglantisi.OturumVar || simdi - (J.Sayi(a["sonYedek"]) ?? 0) < 86_400 || simdi - (J.Sayi(a["sonDeneme"]) ?? 0) < 3600) return false;
+        if (!J.Dogru(a["otomatik"]) || !SunucuBaglantisi.OturumVar || simdi - (J.Sayi(a["sonYedek"]) ?? 0) < 3600 || simdi - (J.Sayi(a["sonDeneme"]) ?? 0) < 3600) return false;
         try { await SimdiAsync(); } catch (DeckHatasi) { }   // neden, ayarda sonHata olarak durur
         return true;
     }

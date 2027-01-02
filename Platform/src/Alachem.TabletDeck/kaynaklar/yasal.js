@@ -150,7 +150,7 @@ ${liste(['<b>Yetkili kamu kurumları ve yargı mercileri:</b> kanunun zorunlu k�
 ${liste(['kişisel veri işlenip işlenmediğini öğrenme,', 'kişisel verileriniz işlenmişse buna ilişkin bilgi talep etme,', 'kişisel verilerin işlenme amacını ve bunların amacına uygun kullanılıp kullanılmadığını öğrenme,', 'yurt içinde veya yurt dışında kişisel verilerin aktarıldığı üçüncü kişileri bilme,', 'kişisel verilerin eksik veya yanlış işlenmiş olması hâlinde bunların düzeltilmesini isteme,', 'KVKK m.7\'de öngörülen şartlar çerçevesinde kişisel verilerin silinmesini veya yok edilmesini isteme,', 'düzeltme, silme ve yok etme işlemlerinin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme,', 'işlenen verilerin münhasıran otomatik sistemler vasıtasıyla analiz edilmesi suretiyle aleyhinize bir sonucun ortaya çıkmasına itiraz etme,', 'kişisel verilerin kanuna aykırı olarak işlenmesi sebebiyle zarara uğramanız hâlinde zararın giderilmesini talep etme'])}
 <p>haklarına sahipsiniz.</p>
 <h2>9. Başvuru</h2>
-<p>Verilerinizi <b>Ayarlar → Sunucu hesabı ve yedek</b> bölümünden kendiniz indirebilir ve hesabınızı silebilirsiniz. Diğer istekleriniz için Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ'e uygun olarak ${basvuruCumlesi(P)} başvurabilirsiniz. Başvuruda ad soyad, T.C. kimlik numarası (yabancılar için uyruk ve pasaport numarası), tebligat adresi, varsa e-posta ve telefon ile istek konusu bulunur; yazılı başvuru imzalanır.</p>
+<p>Verilerinizi <b>Ayarlar → Sunucu hesabı</b> bölümünden kendiniz indirebilir ve hesabınızı silebilirsiniz. Diğer istekleriniz için Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ'e uygun olarak ${basvuruCumlesi(P)} başvurabilirsiniz. Başvuruda ad soyad, T.C. kimlik numarası (yabancılar için uyruk ve pasaport numarası), tebligat adresi, varsa e-posta ve telefon ile istek konusu bulunur; yazılı başvuru imzalanır.</p>
 <p>Başvurunuz en kısa sürede ve en geç 30 gün içinde ücretsiz sonuçlandırılır; işlemin ayrıca bir maliyeti gerektirmesi hâlinde Kişisel Verileri Koruma Kurulunca belirlenen tarifedeki ücret alınabilir. Başvurunuz reddedilir, yanıt yetersiz bulunur veya süresinde yanıt verilmezse, yanıtı öğrendiğiniz tarihten itibaren 30 ve her hâlde başvuru tarihinden itibaren 60 gün içinde Kurula şikâyette bulunabilirsiniz.</p>`,
       },
       {
@@ -192,7 +192,7 @@ ${liste([
 <h2>6. Fikri mülkiyet</h2>
 <p>Uygulamanın yazılımı, arayüzü, metinleri ve markası ${m}'e aittir. Girdiğiniz verilerin hakları size veya ilgili hak sahibine aittir; ${m} bunları yalnız hizmeti sunmak için işler. Ayrıntı: <b>Lisanslar</b>.</p>
 <h2>7. Hesabın kapatılması</h2>
-<p>Sunucu hesabınızı dilediğiniz zaman Ayarlar › Sunucu hesabı ve yedek bölümünden kalıcı olarak silebilirsiniz. Bu koşulların ihlali hâlinde ${m} hesabı askıya alabilir veya kapatabilir. Kapatma sonrası verilerin akıbeti <b>Gizlilik ve çerezler</b> bölümünde açıklanmıştır.</p>
+<p>Sunucu hesabınızı dilediğiniz zaman Ayarlar › Sunucu hesabı bölümünden kalıcı olarak silebilirsiniz. Bu koşulların ihlali hâlinde ${m} hesabı askıya alabilir veya kapatabilir. Kapatma sonrası verilerin akıbeti <b>Gizlilik ve çerezler</b> bölümünde açıklanmıştır.</p>
 <h2>8. Uygulanacak hukuk</h2>
 <p>Bu koşullar Türkiye Cumhuriyeti kanunlarına tabidir. Uyuşmazlıklarda ${m}'in merkezinin bulunduğu yer mahkemeleri ve icra daireleri yetkilidir; tüketici sıfatıyla hareket eden kullanıcıların 6502 sayılı Kanun'dan doğan hakları saklıdır.</p>
 <h2>9. Değişiklik</h2>
