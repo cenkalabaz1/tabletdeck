@@ -1,7 +1,8 @@
 {
- "surum": "1.0.15",
+ "surum": "1.0.16",
  "tarih": "2027-01-02",
  "notlar": [
-  "Girişte ve \"Şifremi unuttum\" ekranında e-postanı da yazabilirsin"
+  "Uzaktan bağlantı üç adım: Tailscale'i kur, aynı hesapla gir, karekodu okut",
+  "Uzaktan yalnız senin Tailscale hesabındaki cihazlar bağlanır; aynı ağdaki başkaları giremez"
  ]
 }

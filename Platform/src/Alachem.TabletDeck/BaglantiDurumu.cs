@@ -20,10 +20,10 @@ public static class BaglantiDurumu
         gorulen[ip] = Environment.TickCount64;
     }
 
-    internal static int CihazSay()
+    internal static int CihazSay(bool uzak = false)
     {
         var sinir = Environment.TickCount64 - Pencere; foreach (var x in gorulen) if (x.Value < sinir) gorulen.TryRemove(x);
-        return Math.Min(gorulen.Count, EnFazlaCihaz);
+        return Math.Min(uzak ? gorulen.Keys.Count(ip => Uclar.TailscaleMi(ip.ToString())) : gorulen.Count, EnFazlaCihaz);
     }
 
     /// <summary>Durum değiştiyse ya da 5 dakika geçtiyse yollar. Olmazsa değişiklikte ya da 5 dakika sonra yeniden dener; ucu bilmeyen eski sunucuya (404) bu oturumda bir daha sormaz.</summary>

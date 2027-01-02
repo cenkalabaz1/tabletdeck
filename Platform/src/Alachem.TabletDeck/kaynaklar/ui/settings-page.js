@@ -150,40 +150,30 @@ function baglanti(){
   return[panel('Tablet ve telefon','Cihaz doğrudan bu bilgisayara bağlanır, sunucu gerekmez. Bağlantı anahtar içerir; paylaşma.',el('p','Durum: '+st,'hint'),row(click('Cihaz bağla',()=>views.pair(),'tablet','primary'),click('Çalışan uygulamalar',()=>views.processes(),'apps'))),uzaktan()];
 }
 
-// Uzaktan bağlantı rehberi: program yalnız yolu gösterir, bağlantıyı herkes kendi Tailscale hesabıyla kurar.
+// Uzaktan bağlantı: üç adım, her biri tamamlanınca işaretlenir. Cihaz doğrudan bu bilgisayara bağlanır; yalnız aynı Tailscale hesabındakiler girer.
 function uzaktan(){
-  const durum=el('p','Bu bilgisayarda uzaktan bağlantı: denetleniyor…','uzak-durum');durum.setAttribute('role','status');
-  const yenile=async()=>{
-    let hazir=false,metin='durum okunamadı';
-    try{hazir=!!(await api('pair')).uzak?.length;metin=hazir?'hazır':'Tailscale kapalı';}catch{}
-    const yazi='Bu bilgisayarda uzaktan bağlantı: '+metin;if(durum.textContent!==yazi)durum.textContent=yazi;durum.classList.toggle('hazir',hazir);
-  };
-  yenile();
-  // Tailscale açılınca durum kendiliğinden güncellensin; bölüm kapanınca sayaç durur.
-  const sayac=setInterval(()=>{if(!durum.isConnected)clearInterval(sayac);else if(!document.hidden&&durum.offsetParent)yenile();},5000);
-
+  const liste=el('ol','','uzak-adimlar'),son=el('p','Denetleniyor…','uzak-durum');son.setAttribute('role','status');
   const indir=el('a','Tailscale’i indir');indir.href='https://tailscale.com/download';indir.target='_blank';indir.rel='noreferrer';
-  const adim=(metin,...ek)=>{const li=el('li');li.append(el('span',metin),...ek);return li;};
-  const ADIMLAR={
-    pc:['Bilgisayar','apps',()=>[
-      adim('Tailscale hesabı aç (Google, Apple ya da Microsoft hesabıyla olur) ve programı bu bilgisayara kur.',indir),
-      adim('Tailscale’de aynı hesapla gir.'),
-      adim('Yukarıdaki durum “hazır” olunca bitti; dışarıdan bağlanırken bilgisayar açık kalmalı.')]],
-    mobil:['Tablet / telefon','tablet',()=>[
-      adim('App Store ya da Google Play’den Tailscale’i kur.'),
-      adim('Bilgisayardakiyle aynı hesapla gir.'),
-      adim('“Bağlantıyı göster”e bas ve “Uzaktan” altındaki adresi cihazda aç.',click('Bağlantıyı göster',()=>views.pair(),'tablet','primary')),
-      adim('Ana ekrana ekle: iPhone ve iPad’de Paylaş, Android’de tarayıcı menüsü.')]],
+  const adim=(baslik,yazi,...ek)=>{const li=el('li'),p=el('p',yazi,'hint');li.append(el('strong',baslik),p,...ek);liste.append(li);return{tamam:v=>{li.classList.toggle('tamam',v);if(v)li.setAttribute('aria-label',cevir(baslik)+': '+cevir('tamam'));else li.removeAttribute('aria-label');},yaz:t=>{if(p.textContent!==t)p.textContent=t;}};};
+  const kare=el('div','','uzak-kare');
+  const kur=adim('Tailscale’i kur','Bu bilgisayara ve tabletine ya da telefonuna kur. Ücretsiz.',indir),
+    gir=adim('İkisinde de aynı hesapla gir','Bilgisayarda Tailscale’i aç ve giriş yap.'),
+    okut=adim('Karekodu cihazının kamerasıyla okut','İkinci adım bitince karekod burada çıkar.',kare);
+  let eski='';
+  const yenile=async()=>{
+    let u;try{u=await api('uzaktan');}catch(e){son.textContent=e.message;return;}
+    kur.tamam(u.kurulu);indir.hidden=u.kurulu;gir.tamam(!!u.baglanti);okut.tamam(u.cihaz>0);
+    gir.yaz(u.hesap?'Bilgisayardaki hesap: '+u.hesap+'. Cihazında da bununla gir.':'Bilgisayarda Tailscale’i aç ve giriş yap.');
+    okut.yaz(u.baglanti?'Açılan sayfayı ana ekrana ekle. Windows izin sorarsa “Özel ağlar” için izin ver. Karekodu kimseyle paylaşma.':'İkinci adım bitince karekod burada çıkar.');
+    if(eski!==(u.qr||'')){eski=u.qr||'';kare.replaceChildren();if(u.qr){const k=document.importNode(new DOMParser().parseFromString(u.qr,'image/svg+xml').documentElement,true);k.setAttribute('role','img');k.setAttribute('aria-label',cevir('Bağlantı karekodu'));kare.append(k);}}
+    const t=(u.cihaz>0?'Bağlı cihaz: '+u.cihaz:u.baglanti?'Hazır, cihazını bekliyor.':'Henüz hazır değil.');if(son.textContent!==t)son.textContent=t;son.classList.toggle('hazir',!!u.baglanti);
+    sunucu.textContent=u.sunucu?'Sunucu hesabın bağlı: ayarların yedeklenir.':'Sunucu hesabın yok: bağlantı yine çalışır, yalnız yedek alınmaz.';
   };
-  const liste=el('ol','','uzak-adimlar');liste.hidden=true;
-  const secim=row();secim.classList.add('uzak-secim');secim.setAttribute('role','group');secim.setAttribute('aria-label','Hangi cihazı kuruyorsun?');
-  for(const[ad,simge,adimlar]of Object.values(ADIMLAR)){
-    const b=button(ad,'',simge,'secondary');b.setAttribute('aria-pressed','false');
-    b.onclick=()=>{for(const x of secim.children)x.setAttribute('aria-pressed',String(x===b));liste.replaceChildren(...adimlar());liste.hidden=false;yenile();};
-    secim.append(b);
-  }
-  return panel('Uzaktan bağlantı','Dışarıdayken de bağlanmak için cihazını seç.',durum,secim,liste,
-    el('p','Bağlantı yalnız sana özeldir, bizim sunucumuzdan geçmez, içeriğini biz göremeyiz.','hint'));
+  const sunucu=el('p','','hint');
+  yenile();
+  const sayac=setInterval(()=>{if(!son.isConnected)clearInterval(sayac);else if(!document.hidden&&son.offsetParent)yenile();},5000);   // bölüm kapanınca durur
+  return panel('Uzaktan bağlantı','Dışarıdayken de tabletinden ya da telefonundan bağlan.',son,liste,
+    el('p','Yalnız senin Tailscale hesabındaki cihazlar girebilir. Bağlantı uçtan uca 256 bit şifrelidir, sunucumuzdan geçmez.','hint'),sunucu);
 }
 
 function destek(){

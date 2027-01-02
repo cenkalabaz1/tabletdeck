@@ -161,6 +161,24 @@ public class YedekTestleri(TestDb db) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Uzaktan_yalniz_ayni_tailscale_hesabi_girer()
+    {
+        string ben = """{"BackendState":"Running","Self":{"UserID":7},"User":{"7":{"LoginName":"ben@ornek.com"}}}"""; var sorulan = 0;
+        void Kur(string? durum) { TailscaleKimlik.Sifirla(); TailscaleKimlik.Sor = k => { if (k[0] == "status") return Task.FromResult(durum); sorulan++; return Task.FromResult(k[2] switch { "100.100.0.1" => """{"Node":{"User":7}}""", "100.100.0.2" => """{"Node":{"User":8}}""", "100.100.0.3" => """{"Node":{"User":7,"Tags":["tag:x"]}}""", "100.100.0.4" => "bozuk", _ => null }); }; }
+        async Task<bool> Girer(string ip) { var c = new Microsoft.AspNetCore.Http.DefaultHttpContext(); c.Connection.RemoteIpAddress = System.Net.IPAddress.Parse(ip); return await Uclar.GirebilirAsync(c); }
+        try
+        {
+            Kur(ben); Assert.Equal(("7", "ben@ornek.com"), await TailscaleKimlik.BenAsync());
+            Assert.True(await Girer("100.100.0.1")); Assert.True(await Girer("::ffff:100.100.0.1")); Assert.Equal(1, sorulan);   // yanıt hatırlanır
+            foreach (var x in new[] { "100.100.0.2", "::ffff:100.100.0.2", "100.100.0.3", "100.100.0.4", "100.100.0.5" }) Assert.False(await Girer(x), x);
+            foreach (var x in new[] { "127.0.0.1", "192.168.1.5", "100.1.2.3" }) Assert.True(await Girer(x), x);   // ev ağı: eskisi gibi yalnız anahtar
+            foreach (var d in new[] { null, "bozuk", """{"BackendState":"Stopped","Self":{"UserID":7}}""", """{"BackendState":"Running","Self":{"UserID":7,"Tags":["tag:x"]}}""", """{"BackendState":"Running","Self":{}}""" }) { Kur(d); Assert.Null(await TailscaleKimlik.BenAsync()); Assert.False(await Girer("100.100.0.1"), d); }
+            var u = await Al("/api/uzaktan"); Assert.Null(u["baglanti"]); Assert.Null(u["qr"]); Assert.Null(u["hesap"]);
+        }
+        finally { TailscaleKimlik.Sifirla(); }
+    }
+
+    [Fact]
     public async Task Baglanti_durumu_eski_sunucuda_susar_bitmis_oturumda_durur()
     {
         BaglantiDurumu.Sifirla(); await Baglan(); s.BaglantiKodu = 404; Assert.True(await BaglantiDurumu.AdimAsync());

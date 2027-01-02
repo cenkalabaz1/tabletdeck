@@ -12,7 +12,7 @@ namespace Alachem.TabletDeck;
 /// <summary>Özgün TabletDeck HTTP sözleşmesi (server.py Handler): X-Deck-Token eşleştirme anahtarı, özgün CSP, 2 KB üstü gzip, aynı uç adları ve yanıtlar.</summary>
 public static partial class Uclar
 {
-    public const string Surum = "1.0.15";
+    public const string Surum = "1.0.16";
     /// <summary>kaynaklar/yasal.js içindeki SURUM ile aynı olmalı: kayıtta bu sürümün onayı istenir.</summary>
     public const string YasalSurum = "2027-01-02";
     public const string Csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'";
@@ -48,6 +48,9 @@ public static partial class Uclar
         return CryptographicOperations.FixedTimeEquals(gelen, Encoding.UTF8.GetBytes(Anahtar));
     }
 
+    /// <summary>Tailscale'den gelen cihaz bu bilgisayarla aynı hesapta olmalı. Ev ağı ve bu bilgisayarın kendisi eskisi gibi yalnız anahtarla.</summary>
+    internal static async Task<bool> GirebilirAsync(HttpContext c) => c.Ip() is not { } ip || !TailscaleMi(ip.ToString()) || await TailscaleKimlik.BenimAsync(ip);
+
     sealed class Yanit(int kod, byte[] govde, string tur)
     {
         public int Kod = kod; public byte[] Govde = govde; public string Tur = tur;
@@ -79,6 +82,7 @@ public static partial class Uclar
         {
             var r = c.Response;
             r.Headers.CacheControl = "no-store"; r.Headers.XContentTypeOptions = "nosniff"; r.Headers["Referrer-Policy"] = "no-referrer"; r.Headers.ContentSecurityPolicy = Csp;
+            if (!await GirebilirAsync(c)) { await Gonder(c, Yanit.Hata(403, "Bu bilgisayar yalnız sahibinin Tailscale hesabındaki cihazlara açık.")); return; }
             var yol = c.Request.Path.Value ?? "/";
             var post = HttpMethods.IsPost(c.Request.Method);
             if (!post && !HttpMethods.IsGet(c.Request.Method) && !HttpMethods.IsHead(c.Request.Method)) { await Gonder(c, Yanit.Hata(405, "İzin verilmeyen yöntem")); return; }
@@ -244,6 +248,13 @@ public static partial class Uclar
                 // "uzak": Tailscale adresi (100.64.0.0/10); aynı hesaptaki cihazlar ev dışından da açar. Sunucuyla ilgisi yoktur
                 JsonArray Bag(bool uzak) => J.DiziYap(adresler.Where(a => TailscaleMi(a) == uzak).Select(a => (JsonNode?)$"http://{a}:{Port}/#token={Anahtar}"));
                 return Yanit.Json(200, new JsonObject { ["links"] = Bag(false), ["uzak"] = Bag(true) });
+            }
+            case "/api/uzaktan":   // üç adımlı bağlanma ekranı; karekod anahtarı içerir, yalnız bu bilgisayarda gösterilir
+            {
+                if (!Burada(c)) return Yanit.Hata(403, "Cihaz ekleme yalnız TabletDeck'in kurulu olduğu bilgisayardan yapılır.");
+                var ben = await TailscaleKimlik.BenAsync(); var adres = ben is null ? null : Adresler().FirstOrDefault(TailscaleMi);
+                var bag = adres is null ? null : $"http://{adres}:{Port}/#token={Anahtar}";
+                return Yanit.Json(200, new JsonObject { ["kurulu"] = TailscaleKimlik.Kurulu, ["hesap"] = ben?.Ad, ["baglanti"] = bag, ["qr"] = bag is null ? null : Qr.Svg(bag), ["cihaz"] = BaglantiDurumu.CihazSay(true), ["sunucu"] = SunucuBaglantisi.OturumVar });
             }
             default: return Yanit.Hata(404, "Bulunamadı");
         }
