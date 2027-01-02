@@ -250,8 +250,8 @@ function yedek(){
         await api('yedek/parola',{current:eski.value,password:yeni.value});eski.value=yeni.value=yeni2.value='';notify('Parola değişti; diğer oturumlar kapatıldı.');}))),
       bolum('Verilerim ve hesabı silme',el('p','Sunucudaki hesap bilgilerin, oturumların ve yedeklerin tek dosyada iner.','hint'),row(click('Verilerimi indir',async()=>{
         const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(await api('yedek/verilerim'),null,2)],{type:'application/json'}));a.download='tabletdeck-verilerim.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);})),
-        el('p','Hesabını silersen hesabın ve sunucudaki bütün yedeklerin kalıcı olarak silinir; bu bilgisayardaki ayarların kalır. Bu işlem geri alınamaz.','hint'),field('Parolan',sil),row(click('Hesabımı sil',async()=>{
-        if(!confirm('Hesabın ve sunucudaki verin silinsin mi? Bu işlem geri alınamaz.'))return;const d=await api('yedek/hesap-sil',{password:sil.value});notify('Hesap silindi.');ciz(d);}))));
+        el('p','Hesabın hemen kapanır; hesabın ve sunucudaki bütün yedeklerin 30 gün sonra kalıcı olarak silinir. Bu sürede giriş yaparsan silmekten vazgeçmiş olursun. Bu bilgisayardaki ayarların kalır.','hint'),field('Parolan',sil),row(click('Hesabımı sil',async()=>{
+        if(!confirm('Hesabın kapansın ve sunucudaki verin 30 gün sonra silinsin mi?'))return;const d=await api('yedek/hesap-sil',{password:sil.value});notify('Hesap kapandı, 30 gün sonra silinecek.');ciz(d);}))));
   };
   const ciz=d=>{
     if(!d.bagli)return bagla(d);

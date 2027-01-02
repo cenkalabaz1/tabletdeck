@@ -957,3 +957,5 @@ dialog.sayfa.onboarding { inset: 0 !important; }
 .dil-satiri{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:44px}.dil-satiri .hint{margin:0}
 
 .account-close .field,.account-close .hint{margin:10px 0}
+
+.field .color-options{padding-top:5px}
