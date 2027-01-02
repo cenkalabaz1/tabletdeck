@@ -12,7 +12,7 @@ namespace Alachem.TabletDeck;
 /// <summary>Özgün TabletDeck HTTP sözleşmesi (server.py Handler): X-Deck-Token eşleştirme anahtarı, özgün CSP, 2 KB üstü gzip, aynı uç adları ve yanıtlar.</summary>
 public static partial class Uclar
 {
-    public const string Surum = "1.0.13";
+    public const string Surum = "1.0.14";
     /// <summary>kaynaklar/yasal.js içindeki SURUM ile aynı olmalı: kayıtta bu sürümün onayı istenir.</summary>
     public const string YasalSurum = "2027-01-02";
     public const string Csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'";

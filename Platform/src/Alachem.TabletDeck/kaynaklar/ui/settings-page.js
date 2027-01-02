@@ -13,11 +13,12 @@ const SECTIONS=[
   ['oyun','Oyun modu ve tuşlar','oyun','Oyun açılınca yapılanlar, kısayollar'],
   ['baglanti','Tablet ve telefon','tv','Aynı ağdan ya da uzaktan bağlan'],
   ['gerekli','Gerekli uygulamalar','kutuphane','Özelliklerin kullandığı programlar'],
-  ['yedek','Sunucu hesabı','sunucu','Ayarların hesabında dursun'],
   ['destek','Güncelleme ve destek','guncel','Sürüm, geliştiriciye haber ver'],
   ['yasal','Gizlilik ve yasal','yasal','KVKK, çerezler, kullanım koşulları'],
 ];
-let current='gorunum';
+// Menü düzeni BrickLab, MissingBrick ve Alachemin ile aynı: üstte kişi, altında gruplar. Telefonda önce menü, sonra bölüm açılır.
+const GRUPLAR=[['Uygulama',['gorunum','oyun','baslangic','gerekli','baglanti']],['Destek',['destek','yasal']]];
+let current='gorunum',bolumde=false;
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 function click(label,fn,symbol='',cls='secondary'){const b=button(label,'',symbol,cls);b.onclick=safe(async()=>{b.disabled=true;try{await fn();}finally{b.disabled=false;}});return b;}
@@ -103,7 +104,7 @@ function hesap(){
   const av=el('span',(me?.name||me?.username||'?').trim().charAt(0).toLocaleUpperCase('tr-TR'),'deck-avatar big');
   const t=el('div');t.append(me?ham(el('b',me.name)):el('b','Giriş yapılmadı'),el('small',me?'@'+me.username:'Hesap isteğe bağlıdır. Giriş yaparsan kişiselleştirmen hesabına kaydedilir; PC panelinde ve iPad’de aynı hesapla geri gelir.'));
   info.append(av,t);
-  return[panel('Hesap','',info,row(click(me?'Hesabı yönet':'Giriş yap veya kayıt ol',()=>views.account(),'user','primary')))];
+  return[...(state.accountsOff?[]:[panel('Bu bilgisayardaki hesap','',info,row(click(me?'Hesabı yönet':'Giriş yap veya kayıt ol',()=>views.account(),'user','primary')))]),...yedek()];
 }
 
 function baslangic(){
@@ -250,13 +251,13 @@ function yedek(){
           const kodlar=(await api('yedek/iki-adim/ac',{code:k.value})).codes.join('\n');
           ikiKutu.replaceChildren(el('p','Yedek kodların: telefonun yanında yoksa bunlarla girersin. Her biri bir kez geçer. Şimdi sakla, bir daha gösterilmez.','hint'),tekKod(kodlar),row(click('Dosyaya kaydet',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([kodlar],{type:'text/plain'}));a.download='tabletdeck-yedek-kodlar.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);})));},'','primary')));k.focus();})));};
     iki.ontoggle=()=>{if(iki.open)api('yedek/iki-adim').then(r=>ikiCiz(r.kalan)).catch(e=>ikiKutu.replaceChildren(el('p',e.message,'hint')));};
-    return panel('Sunucu hesabım','Yalnız sunucudaki hesabını etkiler; TabletDeck hesapsız da çalışır.',oturum,iki,
-      bolum('Parolayı değiştir',field('Şimdiki parola',eski),field('Yeni parola (en az 15 karakter)',yeni),field('Yeni parola, yeniden',yeni2),row(click('Parolayı değiştir',async()=>{
+    return panel('Güvenlik ve verilerin','Yalnız sunucudaki hesabını etkiler; TabletDeck hesapsız da çalışır.',
+      bolum('Parola değiştir',field('Şimdiki parola',eski),field('Yeni parola (en az 15 karakter)',yeni),field('Yeni parola, yeniden',yeni2),row(click('Parolayı değiştir',async()=>{
         if(yeni.value!==yeni2.value)throw Error('Parolalar aynı değil.');
         await api('yedek/parola',{current:eski.value,password:yeni.value});eski.value=yeni.value=yeni2.value='';notify('Parola değişti; diğer oturumlar kapatıldı.');}))),
-      bolum('Verilerim ve hesabı silme',el('p','Sunucudaki hesap bilgilerin, oturumların ve yedeklerin tek dosyada iner.','hint'),row(click('Verilerimi indir',async()=>{
-        const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(await api('yedek/verilerim'),null,2)],{type:'application/json'}));a.download='tabletdeck-verilerim.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);})),
-        el('p','Hesabın hemen kapanır; hesabın ve sunucudaki bütün yedeklerin 30 gün sonra kalıcı olarak silinir. Bu sürede giriş yaparsan silmekten vazgeçmiş olursun. Bu bilgisayardaki ayarların kalır.','hint'),field('Parolan',sil),row(click('Hesabımı sil',async()=>{
+      iki,oturum,bolum('Verilerimi indir',el('p','Sunucudaki hesap bilgilerin, oturumların ve yedeklerin tek dosyada iner.','hint'),row(click('Verilerimi indir',async()=>{
+        const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(await api('yedek/verilerim'),null,2)],{type:'application/json'}));a.download='tabletdeck-verilerim.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);}))),
+      bolum('Hesabımı sil',el('p','Hesabın hemen kapanır; hesabın ve sunucudaki bütün yedeklerin 30 gün sonra kalıcı olarak silinir. Bu sürede giriş yaparsan silmekten vazgeçmiş olursun. Bu bilgisayardaki ayarların kalır.','hint'),field('Parolan',sil),row(click('Hesabımı sil',async()=>{
         if(!confirm('Hesabın kapansın ve sunucudaki verin 30 gün sonra silinsin mi?'))return;const d=await api('yedek/hesap-sil',{password:sil.value});notify('Hesap kapandı, 30 gün sonra silinecek.');ciz(d);}))));
   };
   const ciz=d=>{
@@ -285,14 +286,18 @@ function gerekli(){
   return[panel('Gerekli uygulamalar','TabletDeck özelliklerinin kullandığı bütün programlar: hangisi hangi özelliği çalıştırıyor, kurulu mu, güncel mi.',n)];
 }
 
-const BUILD={gorunum,hesap,baslangic,oyun,baglanti,gerekli,yedek,destek,yasal};
+const BUILD={gorunum,hesap,baslangic,oyun,baglanti,gerekli,destek,yasal};
 function draw(section){
   current=BUILD[section]?section:'gorunum';
   const page=$('#settings-view');page.replaceChildren();
-  const layout=el('div','','settings-layout');
+  const layout=el('div','','settings-layout'+(bolumde?' bolumde':''));
   const nav=el('nav','','settings-nav');nav.setAttribute('aria-label','Ayar bölümleri');
-  for(const[id,title,sym,desc]of SECTIONS){const b=el('button','',id===current?'on':'');b.type='button';b.dataset.section=id;b.append(gorsel('menu-'+sym));const t=el('span');t.append(el('b',title),el('small',desc));b.append(t);if(id===current)b.setAttribute('aria-current','true');b.onclick=()=>openSettings(id);nav.append(b);}
-  const body=el('div','','settings-body'),cols=el('div','','settings-cols');cols.append(...BUILD[current]());body.append(cols);
+  const me=state.account?.me,kisi=el('button','','settings-kisi'+(current==='hesap'?' on':'')),kim=el('span');kisi.type='button';
+  kim.append(me?ham(el('b',me.name)):el('b','Hesap'),me?ham(el('small','@'+me.username)):el('small','Giriş ve sunucudaki ayarların'));
+  kisi.append(me?el('span',(me.name||me.username||'?').trim().charAt(0).toLocaleUpperCase('tr-TR'),'deck-avatar'):gorsel('menu-hesap'),kim);kisi.onclick=()=>openSettings('hesap');nav.append(kisi);
+  for(const[grup,idler]of GRUPLAR){nav.append(el('h3',grup));for(const[id,title,sym,desc]of idler.map(i=>SECTIONS.find(x=>x[0]===i))){const b=el('button','',id===current?'on':'');b.type='button';b.dataset.section=id;b.append(gorsel('menu-'+sym));const t=el('span');t.append(el('b',title),el('small',desc));b.append(t);if(id===current)b.setAttribute('aria-current','true');b.onclick=()=>openSettings(id);nav.append(b);}}
+  const body=el('div','','settings-body'),cols=el('div','','settings-cols');cols.append(...BUILD[current]());
+  const geri=button('Ayarlar','','back','secondary small settings-geri');geri.onclick=()=>openSettings();body.append(geri,cols);
   layout.append(nav,body);page.append(layout);
 }
 
@@ -305,7 +310,7 @@ function setView(name){
   if(!settings)applyTheme(state.view.theme,state.view.accent);   // kaydedilmemiş önizleme geri alınır
   sideOpen(false);
 }
-export function openSettings(section){draw(section||current);setView('settings');const on=$('.settings-nav .on'),nav=on.parentNode;nav.scrollLeft=on.offsetLeft-(nav.clientWidth-on.offsetWidth)/2;}
+export function openSettings(section){bolumde=!!section;draw(section||current);setView('settings');}
 export function showDashboard(){setView('dashboard');}
 /** Hesap durumu değişince açık Hesap bölümü yenilenir. */
 export function refreshSettings(){if(!$('#settings-view').hidden&&current==='hesap')draw('hesap');}
@@ -322,6 +327,7 @@ for(const n of $$('.deck-dock [data-gorsel]'))n.prepend(gorsel(n.dataset.gorsel)
 document.body.classList.add('dash-mode');if(dock)dock.hidden=false;
 // Telefonda Araçlar, Ara ve Profil sayfa gibi açılır: alt menüde açık olan yanar; Pano ve Ayarlar açık sayfayı kapatır.
 const dockYak=b=>{for(const x of dock.children){x.classList.toggle('on',x===b);if(x===b)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');}};
+$('.dock-account').onclick=()=>{$('#main-dialog')?.close();openSettings('hesap');dockYak($('.dock-update'));};
 dock.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.view)$('#main-dialog')?.close();else if(matchMedia('(max-width:700px)').matches)dockYak(b);},true);
 $('#modal-root').addEventListener('close',()=>{if(!$('#main-dialog[open]'))dockYak(dock.querySelector(`[data-view=${$('#settings-view').hidden?'dashboard':'settings'}]`));},true);
 // Alt menüdeki "Araçlar": sol menüdeki ve karşılama alanındaki bütün pencereler tek sayfada (normal arayüzle aynı özellikler).
@@ -332,7 +338,7 @@ function toolsSheet(){
     ['Pano bölümleri',[['jump','favorites','game','Kısayollar'],['jump','system','cpu','Sistem'],['jump','music','music','Müzik'],['jump','focus','timer','Odak'],['jump','notes','note','Notlar']]],
     ['Pano',[['action','search','search','Ara'],['action','widgets','plus','Widget ekle'],['action','edit','edit',state.editing?'Düzenlemeyi bitir':'Düzenle'],['action','profiles','sun','Görünümler'],['action','work-controls','pulse','Çalışma kontrolleri']]],
     ['Bilgisayar ve iPad',[['settings','gerekli','download','Gerekli uygulamalar'],['action','processes','apps','Çalışan uygulamalar'],['action','pair','tablet','iPad eşleştir'],['settings','baslangic','settings','Başlangıç ve kurulum'],['settings','baglanti','tablet','Tablet ve telefon']]],
-    ['Hesap ve destek',[['action','account','user','Hesap'],['action','destek-update','download','Güncelleme'],['action','destek-report','info','Geliştiriciye haber ver'],['action','about','grid','TabletDeck hakkında'],['settings','yasal','info','Gizlilik ve yasal']]],
+    ['Hesap ve destek',[['settings','hesap','user','Hesap'],['action','destek-update','download','Güncelleme'],['action','destek-report','info','Geliştiriciye haber ver'],['action','about','grid','TabletDeck hakkında'],['settings','yasal','info','Gizlilik ve yasal']]],
   ];
   for(const[title,items]of groups){
     const g=el('section','','tools-group');g.append(el('h3',title));const grid=el('div','','tools-grid');

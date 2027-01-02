@@ -229,9 +229,6 @@ html[data-platform=linux] :is([data-action=processes],[data-action=new-tools],[d
   .deck-side{position:fixed;left:0;top:0;bottom:0;width:272px;transform:translateX(-100%);transition:transform .2s ease;box-shadow:0 20px 60px rgba(0,0,0,.4)}
   body.side-open .deck-side{transform:none}
   .deck-menu-btn{display:inline-flex}
-  .settings-layout{grid-template-columns:minmax(0,1fr)}
-  .settings-nav{position:static;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
-  .settings-nav button small{display:none}
 }
 @media(max-width:720px){
   .deck-crumb span{display:none}
@@ -851,10 +848,6 @@ dialog{max-height:calc(100dvh - 24px);scrollbar-width:thin}
 
 @media(max-width:1000px){
   .surum-yeri span,.pano-hava-yazi{display:none}
-  .settings-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px}
-  .settings-nav{display:flex;gap:4px;padding:4px;overflow:auto hidden;scrollbar-width:none}
-  .settings-nav button{flex:none;width:auto;align-items:center;padding:6px 12px}
-  .settings-nav button.on{box-shadow:none}
 }
 @media(max-width:560px){
   body.dash-mode .deck-layout .app-shell{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
@@ -951,3 +944,18 @@ dialog.sayfa.onboarding { inset: 0 !important; }
 .account-close .field,.account-close .hint{margin:10px 0}
 
 .field .color-options{padding-top:5px}
+
+/* Ayarlar: dört uygulamada aynı düzen. Solda kişi ve gruplar; telefonda önce menü, bölümün üstünde geri düğmesi. */
+.settings-nav button{align-items:center}.settings-nav h3{margin:8px 10px 0;font-size:13px;font-weight:600;letter-spacing:0;color:var(--muted)}
+.settings-nav .settings-kisi{min-height:56px;border:1px solid var(--line)}.settings-kisi .deck-avatar{display:grid;place-items:center;width:32px;height:32px}
+.settings-geri{display:none}
+.settings-body .account-close{margin:0;border-top:1px solid var(--line)}.settings-body .account-close summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;color:var(--text);font-size:14px;font-weight:600;list-style:none}.settings-body .account-close summary::-webkit-details-marker{display:none}
+.settings-body .account-close summary::after{content:"";width:8px;height:8px;margin-right:4px;border:solid var(--muted);border-width:0 1.7px 1.7px 0;transform:rotate(-45deg)}.settings-body .account-close[open] summary::after{transform:rotate(45deg)}.settings-body .account-close[open]{padding-bottom:14px}
+@media(min-width:701px) and (max-width:1000px){.settings-layout{grid-template-columns:212px minmax(0,1fr)}.settings-nav button small{display:none}}
+@media(max-width:700px){
+  .settings-layout{grid-template-columns:minmax(0,1fr)}
+  .settings-layout:not(.bolumde)>.settings-body,.settings-layout.bolumde>.settings-nav{display:none}
+  .settings-nav button{min-height:52px}.settings-nav button.on{background:transparent;box-shadow:none}
+  .settings-nav button::after{content:"";flex:none;width:8px;height:8px;margin:0 6px 0 auto;border:solid var(--muted);border-width:0 1.7px 1.7px 0;transform:rotate(-45deg)}
+  .settings-geri{display:inline-flex;margin-bottom:8px}
+}

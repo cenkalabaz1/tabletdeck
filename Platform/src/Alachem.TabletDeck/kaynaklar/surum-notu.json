@@ -1,10 +1,10 @@
 {
- "surum": "1.0.13",
+ "surum": "1.0.14",
  "tarih": "2027-01-02",
  "notlar": [
+  "Ayarlar ve Hesap dört uygulamada aynı düzende; telefonda önce menü açılır",
   "Sunucu hesabına bağlanınca ayarların kendiliğinden kaydedilir; yeni bilgisayarda geri getirmeyi sorar",
   "Menü ve ayarlar renkli simgeli, üst çubuk Ayarlar'da da durur",
-  "Sol üstteki başlık dört uygulamada aynı: simge, ad, sürüm ve ALACHEM",
-  "Yedek indirme, geri dönme ve paket yükleme kaldırıldı; sunucu yedeği Kontrol'de"
+  "Sol üstteki başlık dört uygulamada aynı: simge, ad, sürüm ve ALACHEM"
  ]
 }

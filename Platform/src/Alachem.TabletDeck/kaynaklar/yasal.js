@@ -192,7 +192,7 @@ ${liste([
 <h2>6. Fikri mülkiyet</h2>
 <p>Uygulamanın yazılımı, arayüzü, metinleri ve markası ${m}'e aittir. Girdiğiniz verilerin hakları size veya ilgili hak sahibine aittir; ${m} bunları yalnız hizmeti sunmak için işler. Ayrıntı: <b>Lisanslar</b>.</p>
 <h2>7. Hesabın kapatılması</h2>
-<p>Sunucu hesabınızı dilediğiniz zaman Ayarlar › Sunucu hesabı bölümünden kalıcı olarak silebilirsiniz. Bu koşulların ihlali hâlinde ${m} hesabı askıya alabilir veya kapatabilir. Kapatma sonrası verilerin akıbeti <b>Gizlilik ve çerezler</b> bölümünde açıklanmıştır.</p>
+<p>Sunucu hesabınızı dilediğiniz zaman Ayarlar › Hesap bölümünden kalıcı olarak silebilirsiniz. Bu koşulların ihlali hâlinde ${m} hesabı askıya alabilir veya kapatabilir. Kapatma sonrası verilerin akıbeti <b>Gizlilik ve çerezler</b> bölümünde açıklanmıştır.</p>
 <h2>8. Uygulanacak hukuk</h2>
 <p>Bu koşullar Türkiye Cumhuriyeti kanunlarına tabidir. Uyuşmazlıklarda ${m}'in merkezinin bulunduğu yer mahkemeleri ve icra daireleri yetkilidir; tüketici sıfatıyla hareket eden kullanıcıların 6502 sayılı Kanun'dan doğan hakları saklıdır.</p>
 <h2>9. Değişiklik</h2>
